@@ -1,0 +1,499 @@
+"""Everything Taura teaches, for both directions.
+
+Two courses share one shape:
+  sn2en  a Shona speaker learning English. Menus are in Shona.
+  en2sn  an English speaker learning Shona. Menus are in English (the old Taura Zezuru course).
+
+A lesson is a list of cards. Card kinds:
+  ("sound", big, label, tip)        say-it-aloud card for a sound
+  ("word",  word, meaning, tip)     teaches one word or phrase (word is in the language being learnt)
+After the teaching cards the lesson player adds quiz cards on its own, built from the lesson's words.
+
+Shona wording in this file is a first draft and wants a check by a Shona speaker.
+"""
+from __future__ import annotations
+
+# ---------------------------------------------------------------------------------------------
+# Menu and button words. "en" is shown to English speakers, "sn" to Shona speakers.
+# ---------------------------------------------------------------------------------------------
+STRINGS = {
+    "en": {
+        "learn": "Learn", "practice": "Practice", "words": "Word bank", "talk": "Conversations",
+        "unit": "Unit", "lesson": "Lesson", "start_lesson": "Start lesson", "continue": "Continue",
+        "back": "Back", "close": "Close", "min": "min", "learning_path": "Learning path",
+        "lessons_done": "{done} of {total} lessons", "this_week": "This week", "days": "{n} of 7 days",
+        "streak_hint": "Finish a lesson or practice set to start your streak.",
+        "streak_on": "Keep it going. Practise once a day.",
+        "word_of_day": "Word of the day", "say_aloud": "Say it aloud", "new_word": "New word",
+        "play": "Play sound", "rough_voice": "Rough computer voice", "real_voice": "Computer voice",
+        "record": "Record yourself", "stop": "Stop", "play_mine": "Play mine", "rec_note": "12 sec max · stays on this PC",
+        "no_mic": "No microphone found", "what_means": "What does this mean?", "how_say": "How do you say this?",
+        "listen_pick": "Listen. Which one did you hear?", "right": "That's right!", "wrong": "Not quite. The answer is {a}.",
+        "lesson_done": "Lesson done", "lesson_done_sub": "You got {r} of {t} right.", "next_lesson": "Next lesson",
+        "back_to_path": "Back to the path", "practice_sub": "Pick a short exercise. Each finished set counts towards your streak.",
+        "ear": "Ear training", "ear_sub": "Listen to five sounds and pick each one.", "ear_btn": "Start listening",
+        "mixed": "Mixed review", "mixed_sub": "Test yourself on five words from the course.", "mixed_btn": "Start review",
+        "saved": "Saved words", "saved_sub": "Bookmark words in the word bank to build your own set.",
+        "saved_btn": "Practise saved words", "saved_none": "No saved words yet",
+        "again": "Try again", "again_sub": "Questions you miss show up here for extra practice.",
+        "again_btn": "Practise mistakes", "again_none": "No mistakes yet",
+        "words_sub": "Look up words and phrases in Shona or English. Save any you want to practise.",
+        "search": "Search words and phrases", "all_words": "All words", "saved_n": "Saved ({n})",
+        "nothing_found": "Nothing matches that yet.",
+        "talk_sub": "Play one side of a conversation. Try saying each reply aloud before you choose it.",
+        "start_talk": "Start conversation", "says": "{who} says", "show_meaning": "Show English",
+        "talk_done": "Conversation done", "set_done": "Practice done",
+        "coming_from": "Coming from", "switch": "Switch direction", "guide": "Show guide",
+        "locked_hint": "Finish the lesson before it to open this one. You can still open it now.",
+        "save": "Save", "saved_word": "Saved",
+    },
+    "sn": {
+        "learn": "Dzidza", "practice": "Dzidzira", "words": "Duramazwi", "talk": "Hurukuro",
+        "unit": "Chikamu", "lesson": "Chidzidzo", "start_lesson": "Tanga chidzidzo", "continue": "Enderera",
+        "back": "Dzokera", "close": "Vhara", "min": "min", "learning_path": "Nzira yekudzidza",
+        "lessons_done": "Zvidzidzo {done} pa{total}", "this_week": "Svondo rino", "days": "Mazuva {n} pa7",
+        "streak_hint": "Pedza chidzidzo kana kudzidzira kuti utange.",
+        "streak_on": "Enderera mberi. Dzidzira zuva rega rega.",
+        "word_of_day": "Izwi ranhasi", "say_aloud": "Zvitaure zvinonzwika", "new_word": "Izwi idzva",
+        "play": "Teerera", "rough_voice": "Inzwi recomputer", "real_voice": "Inzwi recomputer",
+        "record": "Zvirekodhe", "stop": "Mira", "play_mine": "Teerera rangu", "rec_note": "12 sec · rinogara pacomputer iyi",
+        "no_mic": "Hapana maikorofoni", "what_means": "Izwi iri rinorevei?", "how_say": "Unozvitaura sei muChiRungu?",
+        "listen_pick": "Teerera. Wanzwa ripi?", "right": "Ndizvo!", "wrong": "Kwete. Mhinduro ndeyekuti {a}.",
+        "lesson_done": "Wapedza chidzidzo", "lesson_done_sub": "Wawana {r} pa{t}.", "next_lesson": "Chidzidzo chinotevera",
+        "back_to_path": "Dzokera kunzira", "practice_sub": "Sarudza chekudzidzira. Chimwe nechimwe chaunopedza chinoverengwa.",
+        "ear": "Kudzidzisa nzeve", "ear_sub": "Teerera manzwi mashanu uye usarudze rimwe nerimwe.", "ear_btn": "Tanga kuteerera",
+        "mixed": "Dzokorora", "mixed_sub": "Zviedze nemazwi mashanu ekosi.", "mixed_btn": "Tanga kudzokorora",
+        "saved": "Mazwi akachengetwa", "saved_sub": "Chengeta mazwi muDuramazwi kuti uve neako.",
+        "saved_btn": "Dzidzira mazwi ako", "saved_none": "Hapana mazwi akachengetwa",
+        "again": "Edza zvakare", "again_sub": "Mibvunzo yaunokanganisa inouya pano.",
+        "again_btn": "Dzidzira zvawakakanganisa", "again_none": "Hapana zvakakanganiswa",
+        "words_sub": "Tsvaga mazwi nemitsara muchiShona kana muChiRungu. Chengeta aunoda kudzidzira.",
+        "search": "Tsvaga mazwi nemitsara", "all_words": "Mazwi ese", "saved_n": "Akachengetwa ({n})",
+        "nothing_found": "Hapana chakawanikwa.",
+        "talk_sub": "Taura rutivi rumwe rwehurukuro. Edza kutaura mhinduro usati wasarudza.",
+        "start_talk": "Tanga hurukuro", "says": "{who} anoti", "show_meaning": "Ratidza muchiShona",
+        "talk_done": "Wapedza hurukuro", "set_done": "Wapedza kudzidzira",
+        "coming_from": "Unobva ku", "switch": "Chinja", "guide": "Ratidza gwara",
+        "locked_hint": "Pedza chidzidzo chiri pamberi pacho. Unogona kuchivhura zvakadaro.",
+        "save": "Chengeta", "saved_word": "Rachengetwa",
+    },
+}
+
+DIRECTIONS = {
+    "sn2en": {"ui": "sn", "target": "en", "from_name": "chiShona", "to_name": "English",
+              "pick_title": "Ndinotaura chiShona", "pick_sub": "Ndoda kudzidza ChiRungu  →  learn English",
+              "brand_sub": "ChiRungu kubva muchiShona"},
+    "en2sn": {"ui": "en", "target": "sn", "from_name": "English", "to_name": "chiShona",
+              "pick_title": "I speak English", "pick_sub": "I want to learn Shona  →  dzidza chiShona",
+              "brand_sub": "Zezuru Shona for beginners"},
+}
+
+PICK_QUESTION = "Unotaura mutauro upi?  ·  Which language do you speak?"
+
+# Pop-up guide, shown the first time and from the Show guide button.
+GUIDE = {
+    "en": [
+        ("tab_learn", "Start here", "Your lessons, in order. Tap a lesson to open it."),
+        ("tab_practice", "Practise", "Short exercises. Finishing one keeps your streak going."),
+        ("tab_words", "Word bank", "Every word from the course. Search in Shona or English and save the ones you want."),
+        ("tab_talk", "Conversations", "Play one side of a real conversation."),
+        ("direction", "Switch any time", "Coming from Shona instead? Change direction here. Your progress is kept."),
+    ],
+    "sn": [
+        ("tab_learn", "Tanga pano", "Zvidzidzo zvako, zvakatevedzana. Baya chidzidzo kuti uchivhure."),
+        ("tab_practice", "Dzidzira", "Zvidzidzo zvipfupi. Kupedza chimwe kunochengeta streak yako."),
+        ("tab_words", "Duramazwi", "Mazwi ese ekosi. Tsvaga muchiShona kana muChiRungu, uchengete aunoda."),
+        ("tab_talk", "Hurukuro", "Taura rutivi rumwe rwehurukuro chaiyo."),
+        ("direction", "Chinja chero nguva", "Unotaura ChiRungu here? Chinja pano. Zvawadzidza zvinochengetwa."),
+    ],
+}
+
+
+def _lesson(title, cards, mins=4):
+    return {"title": title, "mins": mins, "cards": cards}
+
+
+def _words(*rows):
+    return [("word", w, m, t) for (w, m, t) in rows]
+
+
+# ---------------------------------------------------------------------------------------------
+# Shona speaker learning English. Titles are Shona, the English word comes after.
+# Tips are plain English with Shona comparisons for now; a Shona version is a later pass.
+# ---------------------------------------------------------------------------------------------
+SN2EN_UNITS = [
+    {"title": "Manzwi echiRungu", "sub": "English sounds", "icon": "sound", "lessons": [
+        _lesson("th: think, this", [
+            ("sound", "th", "think, three", "Put your tongue between your teeth and blow. Shona has no th, so it is easy to say 'tink'. Keep the tongue out."),
+            ("sound", "th", "this, mother", "Same tongue, but make it buzz. Say 'this', not 'dis'."),
+        ] + _words(
+            ("think", "kufunga", "Tongue between the teeth: th-ink."),
+            ("three", "nhatu", "th then r: three. Not 'tree'."),
+            ("this", "ichi", "The buzzing th: this."),
+            ("mother", "amai", "mo-ther. The th buzzes."),
+        )),
+        _lesson("l ne r: light, rice", [
+            ("sound", "l", "light, leg", "The tip of your tongue touches the top, just behind your teeth, and stays there."),
+            ("sound", "r", "rice, road", "The tongue does not touch anything. Round your lips a little."),
+        ] + _words(
+            ("light", "chiedza", "Tongue up for l: light."),
+            ("rice", "mupunga", "Tongue free for r: rice."),
+            ("road", "mugwagwa", "r at the start: road."),
+            ("leg", "gumbo", "l at the start: leg."),
+        )),
+        _lesson("i ne ee: ship, sheep", [
+            ("sound", "i", "ship, sit", "A short sound, quicker than Shona i."),
+            ("sound", "ee", "sheep, seat", "A long sound. Hold it: sheeep. Short or long changes the meaning."),
+        ] + _words(
+            ("ship", "ngarava", "Short i: ship."),
+            ("sheep", "hwai", "Long ee: sheep."),
+            ("sit", "gara pasi", "Short i: sit."),
+            ("seat", "chigaro", "Long ee: seat."),
+        )),
+        _lesson("v ne w: very, water", [
+            ("sound", "v", "very, van", "Top teeth rest on your bottom lip, then buzz."),
+            ("sound", "w", "water, we", "Round your lips. No teeth."),
+        ] + _words(
+            ("very", "zvikuru", "Teeth on lip: very."),
+            ("water", "mvura", "Round lips: water."),
+            ("we", "isu", "Round lips: we."),
+            ("van", "vhani", "Like vh in vhani."),
+        )),
+    ]},
+    {"title": "Kupereta nekududza", "sub": "Spelling and sound", "icon": "book", "lessons": [
+        _lesson("Mavara asingadudzwe: knife", _words(
+            ("knife", "banga", "The k is silent: nife."),
+            ("write", "nyora", "The w is silent: rite."),
+            ("hour", "awa", "The h is silent: our. Shona awa comes from it."),
+            ("lamb", "gwayana", "The b is silent: lam."),
+        )),
+        _lesson("Vara a: cat, cake, car", _words(
+            ("cat", "katsi", "Short a: cat."),
+            ("cake", "keke", "a sounds like ei: cake."),
+            ("car", "motokari", "a sounds like aa: car."),
+            ("ball", "bhora", "a sounds like aw: ball."),
+        )),
+        _lesson("-ed: walked, played", _words(
+            ("walked", "ndakafamba", "-ed sounds like t: walkt."),
+            ("played", "ndakatamba", "-ed sounds like d: playd."),
+            ("wanted", "ndaida", "-ed sounds like id: want-id."),
+            ("cooked", "ndakabika", "-ed sounds like t: cookt."),
+        )),
+        _lesson("Kusimbisa: baNAna", _words(
+            ("banana", "bhanana", "Shona gives each part the same weight. English pushes one part: ba-NA-na."),
+            ("computer", "komputa", "com-PU-ter."),
+            ("hospital", "chipatara", "HOS-pi-tal."),
+            ("tomorrow", "mangwana", "to-MOR-row."),
+        )),
+    ]},
+    {"title": "Mhando dzemazwi", "sub": "Word types", "icon": "blocks", "lessons": [
+        _lesson("Mazita: one and many", _words(
+            ("child", "mwana", "One: child."),
+            ("children", "vana", "Shona swaps mu- for va-. English changes the word: children."),
+            ("book", "bhuku", "One: book."),
+            ("books", "mabhuku", "Shona adds ma- at the front. English adds -s at the end."),
+        )),
+        _lesson("Zviito: I cook", _words(
+            ("I cook", "ndinobika", "Shona puts it in one word. English splits it: I + cook."),
+            ("you see", "unoona", "u- becomes you."),
+            ("we speak", "tinotaura", "ti- becomes we."),
+            ("they go", "vanoenda", "va- becomes they."),
+        )),
+        _lesson("Mazwi anotsanangura: a big house", _words(
+            ("a big house", "imba hombe", "English puts the describing word first: big house."),
+            ("a red car", "motokari tsvuku", "red comes before car."),
+            ("good food", "chikafu chakanaka", "good comes before food."),
+            ("a small child", "mwana mudiki", "small comes before child."),
+        )),
+        _lesson("a, the, he, she", _words(
+            ("a dog", "imbwa", "Shona has no a or the. English puts one before most single things."),
+            ("the dog", "imbwa iya", "the means one you both know about."),
+            ("he", "iye (murume)", "Shona iye is for everyone. English uses he for a man or boy."),
+            ("she", "iye (mukadzi)", "she is for a woman or girl."),
+        )),
+    ]},
+    {"title": "Nguva", "sub": "Tenses", "icon": "clock", "lessons": [
+        _lesson("Zvino: -no-", _words(
+            ("I go", "ndinoenda", "-no- for things you always do: I go."),
+            ("I am going", "ndiri kuenda", "ndiri ku- becomes I am ...ing."),
+            ("she eats", "anodya", "With he or she, add -s: she eats."),
+            ("it rains", "kunonaya", "it rains. English needs the it."),
+        )),
+        _lesson("Zvakapfuura: -ka-", _words(
+            ("I went", "ndakaenda", "-ka- becomes the past. go changes shape: went."),
+            ("I ate", "ndakadya", "eat changes to ate."),
+            ("I saw", "ndakaona", "see changes to saw."),
+            ("I spoke", "ndakataura", "speak changes to spoke."),
+        )),
+        _lesson("Zvichauya: -cha-", _words(
+            ("I will go", "ndichaenda", "-cha- becomes will."),
+            ("I will see you", "ndichakuona", "will see you. The you comes last in English."),
+            ("we will eat", "tichadya", "we will eat."),
+            ("it will rain", "kuchanaya", "it will rain."),
+        )),
+        _lesson("Mibvunzo uye kwete: do, don't", _words(
+            ("Do you want water?", "Unoda mvura here?", "Shona adds here at the end. English starts with Do."),
+            ("I don't know", "handizivi", "ha- becomes don't."),
+            ("I don't want", "handidi", "don't want."),
+            ("Where are you?", "Uri kupi?", "Where starts the question in English."),
+        )),
+    ]},
+    {"title": "Mitsara inobatsira", "sub": "Useful phrases", "icon": "chat", "lessons": [
+        _lesson("Kukwazisa: hello", _words(
+            ("Good morning", "Mangwanani", "Say it before about midday."),
+            ("How are you?", "Makadii?", "Fine for anyone, young or old."),
+            ("I am fine, thank you", "Ndiripo, ndatenda", "The usual reply."),
+            ("Goodbye", "Chisarai", "When you leave."),
+        )),
+        _lesson("Kukumbira: please", _words(
+            ("Please", "Ndapota", "Put it at the end: Water, please."),
+            ("Thank you", "Ndatenda", "Say it a lot in English."),
+            ("Please say it again", "Dzokororaiwo", "Polite way to hear it again."),
+            ("I don't understand", "Handisi kunzwisisa", "Use this if you are lost."),
+        )),
+        _lesson("Mari: how much?", _words(
+            ("How much is this?", "Ichi imarii?", "Point and ask."),
+            ("one dollar", "dhora rimwe", "dollar, not dhora."),
+            ("two dollars", "madhora maviri", "Add -s for more than one dollar."),
+            ("Can I have some bread?", "Ndipeiwo chingwa", "Polite way to ask in a shop."),
+        )),
+        _lesson("Nguva: today, tomorrow", _words(
+            ("today", "nhasi", "to-DAY."),
+            ("tomorrow", "mangwana", "to-MOR-row."),
+            ("yesterday", "nezuro", "YES-ter-day."),
+            ("evening", "manheru", "EVE-ning."),
+        )),
+    ]},
+]
+
+SN2EN_TALKS = [
+    {"title": "Kusangana nemuvakidzani", "sub": "Meeting a neighbour", "who": "Muvakidzani", "icon": "people", "steps": [
+        ("Good morning.", "Mangwanani.", "Mukwazise zvine ruremekedzo.", ["Good morning.", "Goodbye.", "No, thank you."], 0),
+        ("How are you?", "Makadii?", "Iti uripo, wotenda.", ["I am fine, thank you.", "I from Harare.", "What is this?"], 0),
+        ("What is your name?", "Unonzi ani?", "Iti unonzi Tariro.", ["Your name is Tariro.", "My name is Tariro.", "I am name Tariro."], 1),
+        ("Where are you from?", "Unobva kupi?", "Iti unobva kuHarare.", ["I going Harare.", "I from Harare.", "I am from Harare."], 2),
+    ]},
+    {"title": "Kushanyira shamwari", "sub": "Visiting a friend", "who": "Shamwari", "icon": "chat", "steps": [
+        ("Hi! Come in.", "Mhoro! Pinda.", "Kwazisa shamwari yako.", ["Hi! How are you?", "Goodbye.", "Please say it again."], 0),
+        ("Do you want some water?", "Unoda mvura here?", "Iti hongu, ndapota.", ["Yes, I want.", "Yes, please.", "I water."], 1),
+        ("Here you are.", "Heino.", "Tenda shamwari yako.", ["You welcome.", "Please.", "Thank you."], 2),
+    ]},
+    {"title": "Kuchitoro", "sub": "At the shop", "who": "Mutengesi", "icon": "book", "steps": [
+        ("Can I help you?", "Ndingakubatsirai here?", "Kumbira chingwa zvine ruremekedzo.", ["Give bread.", "Can I have some bread, please?", "I am bread."], 1),
+        ("That's two dollars.", "Madhora maviri.", "Mupe mari.", ["Here you are.", "I don't know.", "How much is this?"], 0),
+        ("Thank you. Have a nice day.", "Ndatenda. Zuva rakanaka.", "Mupindure.", ["Thank you, you too.", "Yes, please.", "I went yesterday."], 0),
+    ]},
+    {"title": "Kuronga", "sub": "Making plans", "who": "Shamwari", "icon": "clock", "steps": [
+        ("Are you free tomorrow?", "Wakasununguka mangwana here?", "Iti hongu.", ["Yes, I free.", "Yes, I am.", "Tomorrow I went."], 1),
+        ("Let's meet at the market at nine.", "Ngatisangane kumusika na9.", "Bvuma uye uti tichaonana.", ["OK, see you tomorrow.", "OK, I saw you yesterday.", "No, thank you."], 0),
+    ]},
+]
+
+# ---------------------------------------------------------------------------------------------
+# English speaker learning Shona (the Taura Zezuru course).
+# ---------------------------------------------------------------------------------------------
+EN2SN_UNITS = [
+    {"title": "Phonics & sounds", "sub": "Say each letter clearly", "icon": "sound", "lessons": [
+        _lesson("The five vowels", [
+            ("sound", "a", "Open “ah”", "Open your mouth wide. Try the first sound in amai (mother)."),
+            ("sound", "e", "Like the e in “bed”", "Short and steady. Say e in ehe (yes)."),
+            ("sound", "i", "Like the ee in “see”, but short", "Smile a little. Say i in iwe (you)."),
+            ("sound", "o", "Like the o in “more”", "Round your lips. Say o in moto (fire)."),
+            ("sound", "u", "Like the oo in “food”, but short", "Push your lips forward. Say u in mukaka (milk)."),
+        ]),
+        _lesson("Consonants & syllables", [
+            ("sound", "ma", "m + a", "Close your lips for m, then open for a. Try ma, me, mi, mo, mu."),
+        ] + _words(
+            ("baba", "father", "ba · ba. Baba can also be a respectful way to address a man."),
+            ("moto", "fire", "mo · to. Every syllable ends in a vowel."),
+            ("mukaka", "milk", "mu · ka · ka. Repeat ka twice."),
+        )),
+        _lesson("Letter combinations", [
+            ("sound", "sv", "Whistled s", "Purse your lips and whistle the s. svika (arrive)."),
+            ("sound", "zv", "Whistled z", "Same as sv but with a buzz. zvakanaka (good)."),
+        ] + _words(
+            ("mvura", "water", "mvu · ra. Keep mv together at the start."),
+            ("mangwanani", "morning", "ma · ngwa · na · ni. Keep ngw together."),
+        )),
+        _lesson("Rhythm & tone", _words(
+            ("manheru", "evening", "ma · nhe · ru. Shona has high and low tones that spelling leaves out."),
+            ("kutaura", "to speak", "ku · ta · u · ra. Give both a and u a beat."),
+            ("amai", "mother", "a · ma · i. Give the last two vowels their own space."),
+            ("nyama", "meat", "nya · ma. Start with a sound like ñ in Spanish."),
+        )),
+    ]},
+    {"title": "Everyday words", "sub": "Family, food and places", "icon": "book", "lessons": [
+        _lesson("Family & people", _words(
+            ("amai", "mother", "Also a respectful way to address a woman."),
+            ("baba", "father", "Also a respectful way to address a man."),
+            ("mwana", "child", "Vana means children."),
+            ("shamwari", "friend", "Shamwari yangu means my friend."),
+        )),
+        _lesson("Food & drink", _words(
+            ("sadza", "thick porridge", "A staple made from maize meal."),
+            ("chingwa", "bread", "chi · ngwa."),
+            ("mukaka", "milk", "mu · ka · ka."),
+            ("nyama", "meat", "nya · ma."),
+        )),
+        _lesson("Places", _words(
+            ("kumba", "home, at home", "Ndiri kumba. I am at home."),
+            ("chikoro", "school", "chi · ko · ro. ch as in “chair”."),
+            ("chitoro", "shop", "Kuchitoro means at or to the shop."),
+            ("musika", "market", "Kumusika means at or to the market."),
+        )),
+        _lesson("Time words", _words(
+            ("nhasi", "today", "A Zezuru form. You may hear nyamashi in Ndau."),
+            ("mangwana", "tomorrow", "Compare with mangwanani (morning)."),
+            ("nezuro", "yesterday", "For the day before today."),
+            ("mangwanani", "morning", "Also the morning greeting."),
+        )),
+    ]},
+    {"title": "Building words", "sub": "Prefixes and word parts", "icon": "blocks", "lessons": [
+        _lesson("One and many: mu- and va-", _words(
+            ("munhu", "person", "mu- + -nhu."),
+            ("vanhu", "people", "Change mu- to va- for more than one."),
+            ("mwana", "child", "One child."),
+            ("vana", "children", "va- again for many."),
+        )),
+        _lesson("More plurals: mi- and ma-", _words(
+            ("muti", "tree", "mu- + -ti."),
+            ("miti", "trees", "This group takes mi- for the plural."),
+            ("bhuku", "book", "One book."),
+            ("mabhuku", "books", "Add ma- for the plural."),
+        )),
+        _lesson("Verb parts", _words(
+            ("kubika", "to cook", "ku- + -bik- + -a. The -a is the final vowel."),
+            ("kuona", "to see", "ku- + -ona."),
+            ("kutaura", "to speak", "Zezuru uses -taura."),
+            ("kuenda", "to go", "ku- + -enda."),
+        )),
+        _lesson("Verb extensions", _words(
+            ("kubikira", "to cook for", "Put -ir- before the final vowel to add who it's for."),
+            ("kuda", "to love, to want", "The base verb."),
+            ("kudiwa", "to be loved", "The passive of kuda."),
+            ("kudanana", "to love one another", "-an- makes it go both ways."),
+        )),
+    ]},
+    {"title": "Making sentences", "sub": "Who, when and what", "icon": "clock", "lessons": [
+        _lesson("Who is speaking", _words(
+            ("ndinotaura", "I speak", "ndi- marks the speaker."),
+            ("unotaura", "you speak", "u- points to one familiar listener."),
+            ("tinotaura", "we speak", "ti- includes the speaker in a group."),
+            ("vanotaura", "they speak", "va- can mean several people."),
+        )),
+        _lesson("Matching the noun", _words(
+            ("Mwana anoverenga.", "The child reads.", "Mwana goes with a- on the verb."),
+            ("Vana vanoverenga.", "The children read.", "Vana goes with va-."),
+            ("Muti unokura.", "The tree grows.", "Muti takes u- here."),
+            ("Miti inokura.", "The trees grow.", "Miti takes i- here."),
+        )),
+        _lesson("Now, before and later", _words(
+            ("ndinoenda", "I go", "-no- for a routine."),
+            ("ndiri kuenda", "I am going", "For something happening now."),
+            ("ndakaenda", "I went", "-ka- for the past."),
+            ("ndichaenda", "I will go", "-cha- for the future."),
+        )),
+        _lesson("Yes and no", _words(
+            ("hongu", "yes", "Ehe is another way to say yes."),
+            ("kwete", "no", "Kwete, ndatenda. No, thank you."),
+            ("handidi", "I do not want", "Compare ndinoda with handidi."),
+            ("handizivi", "I do not know", "Compare ndinoziva (I know)."),
+        )),
+    ]},
+    {"title": "Useful phrases", "sub": "Greetings and asking", "icon": "chat", "lessons": [
+        _lesson("Greetings", _words(
+            ("Mhoro", "Hello (one friend)", "An informal greeting."),
+            ("Mhoroi", "Hello (polite or plural)", "Use this with an elder or a group."),
+            ("Makadii?", "How are you? (polite)", "Use the respectful form with an elder."),
+            ("Ndiripo.", "I am fine.", "Add makadiiwo? to ask back politely."),
+        )),
+        _lesson("Being polite", _words(
+            ("Ndapota", "Please", "Use it to soften a request."),
+            ("Ndatenda.", "Thank you.", "Use this to thank someone for helping."),
+            ("Dzokororaiwo.", "Please repeat.", "Ask politely to hear it again."),
+            ("Handisi kunzwisisa.", "I do not understand.", "Use this if you are lost."),
+        )),
+        _lesson("Asking questions", _words(
+            ("Chii ichi?", "What is this?", "Use chii to ask about a thing."),
+            ("Uyu ndiani?", "Who is this?", "Use ndiani to ask about a person."),
+            ("Uri kupi?", "Where are you?", "Kupi asks about a place."),
+            ("Unobva kupi?", "Where are you from?", "Kupi asks about a place."),
+        )),
+        _lesson("Shopping", _words(
+            ("Ichi imarii?", "How much is this?", "Use ichi for a chi- word such as chingwa."),
+            ("dhora rimwe", "one dollar", "Rimwe agrees with dhora."),
+            ("madhora maviri", "two dollars", "Maviri agrees with madhora."),
+            ("Ndipeiwo chingwa.", "Please give me bread.", "Use ndipeiwo to ask politely."),
+        )),
+    ]},
+]
+
+EN2SN_TALKS = [
+    {"title": "Meeting a neighbour", "sub": "Greet an older neighbour and introduce yourself.", "who": "Neighbour", "icon": "people", "steps": [
+        ("Mangwanani.", "Good morning.", "Greet her back respectfully.", ["Kwete, ndatenda.", "Mhoro, shamwari.", "Mangwanani, Amai."], 2),
+        ("Makadii?", "How are you?", "Say you are fine.", ["Ndiripo.", "Handidi.", "Chii ichi?"], 0),
+        ("Unonzi ani?", "What is your name?", "Say your name is Tariro.", ["Ndinobva kuHarare.", "Ndinonzi Tariro.", "Ndichakuona."], 1),
+        ("Unobva kupi?", "Where are you from?", "Say you are from Harare.", ["Ndinobva kuHarare.", "Ndiri kumba.", "Hongu."], 0),
+    ]},
+    {"title": "Visiting a friend", "sub": "Catch up with a friend and ask for a drink.", "who": "Friend", "icon": "chat", "steps": [
+        ("Mhoro!", "Hello!", "Greet your friend.", ["Mangwanani, Amai.", "Mhoro, shamwari.", "Ndapota."], 1),
+        ("Wakadii?", "How are you?", "Say you are fine.", ["Handizivi.", "Kwete.", "Ndiripo."], 2),
+        ("Unoda mvura here?", "Do you want water?", "Say yes, please.", ["Hongu, ndapota.", "Uri kupi?", "Ichi imarii?"], 0),
+        ("Heino mvura.", "Here is the water.", "Thank your friend.", ["Dzokororaiwo.", "Ndatenda.", "Handidi."], 1),
+    ]},
+    {"title": "At the market", "sub": "Ask the price of bread and buy it.", "who": "Seller", "icon": "book", "steps": [
+        ("Mhoroi! Munoda chii?", "Hello! What would you like?", "Ask for bread politely.", ["Ndipeiwo chingwa.", "Ndiri kuenda.", "Hongu."], 0),
+        ("Heino chingwa.", "Here is the bread.", "Ask how much it is.", ["Uyu ndiani?", "Ichi imarii?", "Uri kupi?"], 1),
+        ("Dhora rimwe.", "One dollar.", "Say thank you.", ["Handidi.", "Mangwana.", "Ndatenda."], 2),
+    ]},
+    {"title": "Making plans", "sub": "Meet a friend at the market tomorrow.", "who": "Friend", "icon": "clock", "steps": [
+        ("Uri kupi?", "Where are you?", "Say you are at home.", ["Ndiri kumba.", "Ndakaenda.", "Kwete."], 0),
+        ("Tichasangana kumusika mangwana here?", "Shall we meet at the market tomorrow?", "Say yes.", ["Handizivi.", "Hongu.", "Nezuro."], 1),
+        ("Mangwanani here?", "In the morning?", "Say yes, see you then.", ["Ndakaenda nezuro.", "Chii ichi?", "Hongu, ndichakuona."], 2),
+    ]},
+]
+
+COURSES = {
+    "sn2en": {"units": SN2EN_UNITS, "talks": SN2EN_TALKS},
+    "en2sn": {"units": EN2SN_UNITS, "talks": EN2SN_TALKS},
+}
+
+
+def strings(direction: str) -> dict:
+    return STRINGS[DIRECTIONS[direction]["ui"]]
+
+
+def lesson_id(unit_i: int, lesson_i: int) -> str:
+    return f"u{unit_i + 1}l{lesson_i + 1}"
+
+
+def all_lessons(direction: str):
+    """(lesson_id, unit_index, lesson_index, unit, lesson) in course order."""
+    for ui, unit in enumerate(COURSES[direction]["units"]):
+        for li, lesson in enumerate(unit["lessons"]):
+            yield lesson_id(ui, li), ui, li, unit, lesson
+
+
+def word_bank(direction: str) -> list[dict]:
+    """Every word and phrase taught in this direction, once each, sorted."""
+    seen, out = set(), []
+    for lid, _ui, _li, _unit, lesson in all_lessons(direction):
+        for card in lesson["cards"]:
+            if card[0] != "word":
+                continue
+            _, word, meaning, tip = card
+            key = word.lower().strip(" .?!")
+            if key in seen:
+                continue
+            seen.add(key)
+            out.append({"word": word, "meaning": meaning, "tip": tip, "lesson": lid})
+    out.sort(key=lambda w: w["word"].lower().strip("¿"))
+    return out
+
+
+def sound_cards(direction: str) -> list[tuple]:
+    return [c for _id, _u, _l, _unit, lesson in all_lessons(direction) for c in lesson["cards"] if c[0] == "sound"]
+
+
+def total_lessons(direction: str) -> int:
+    return sum(len(u["lessons"]) for u in COURSES[direction]["units"])

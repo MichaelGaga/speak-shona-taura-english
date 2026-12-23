@@ -1,0 +1,244 @@
+"""Icons, the flags and the hero picture, all drawn here so no picture files are needed."""
+from __future__ import annotations
+
+from PySide6.QtCore import QByteArray, QPointF, QRectF, Qt
+from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtSvg import QSvgRenderer
+
+# Line icons on a 24 x 24 grid (stroke 2, round ends), in the style of the prototype's icons.
+ICONS = {
+    "learn": "M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z M21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z",
+    "practice": "M20 11a8 8 0 0 0-14.5-4.5L4 8 M4 4v4h4 M4 13a8 8 0 0 0 14.5 4.5L20 16 M20 20v-4h-4",
+    "words": "M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M9 7h6 M9 11h6",
+    "talk": "M4 5h11v8H8l-4 3z M15 9h5v8l-3-2h-6v-2",
+    "sound": "M4 10v4 M8 7v10 M12 4v16 M16 7v10 M20 10v4",
+    "book": "M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M9 7h6 M9 11h6",
+    "blocks": "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z",
+    "clock": "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 7v5l3 3",
+    "chat": "M4 5h11v8H8l-4 3z M15 9h5v8l-3-2h-6v-2",
+    "people": "M9 11a3.5 3.5 0 1 0 0-7a3.5 3.5 0 1 0 0 7z M3 20a6 6 0 0 1 12 0 M16 4a3.5 3.5 0 0 1 0 7 M18 14a6 6 0 0 1 3 6",
+    "play": "M8 5l11 7-11 7z",
+    "speaker": "M4 9h4l5-4v14l-5-4H4z M16 9a4 4 0 0 1 0 6 M19 6a8 8 0 0 1 0 12",
+    "mic": "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3",
+    "stop": "M7 7h10v10H7z",
+    "bookmark": "M7 4h10v17l-5-4-5 4z",
+    "check": "M5 12l5 5L20 7",
+    "x": "M6 6l12 12 M18 6L6 18",
+    "right": "M9 6l6 6-6 6",
+    "down": "M6 9l6 6 6-6",
+    "up": "M6 15l6-6 6 6",
+    "search": "M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z M20 20l-4-4",
+    "target": "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z",
+    "ear": "M7 9a5 5 0 0 1 10 0c0 3-3 4-3 7a3 3 0 0 1-5 2 M10 9a2 2 0 0 1 4 0",
+    "sun": "M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M12 2v2 M12 20v2 M4 12H2 M22 12h-2 M5 5l1.5 1.5 M17.5 17.5L19 19 M5 19l1.5-1.5 M17.5 6.5L19 5",
+    "swap": "M7 7h13 M16 3l4 4-4 4 M17 17H4 M8 13l-4 4 4 4",
+    "help": "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6 M12 17.5v.01",
+}
+
+
+def icon_pixmap(name: str, color: str, size: int = 22, fill: bool = False) -> QPixmap:
+    path = ICONS[name]
+    fill_attr = f'fill="{color}"' if fill else 'fill="none"'
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="{path}" {fill_attr} '
+           f'stroke="{color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>')
+    ratio = 2
+    pm = QPixmap(size * ratio, size * ratio)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    QSvgRenderer(QByteArray(svg.encode())).render(p)
+    p.end()
+    pm.setDevicePixelRatio(ratio)
+    return pm
+
+
+def icon(name: str, color: str, size: int = 22, fill: bool = False) -> QIcon:
+    return QIcon(icon_pixmap(name, color, size, fill))
+
+
+def flame_pixmap(size: int = 22, lit: bool = True) -> QPixmap:
+    ratio = 2
+    pm = QPixmap(size * ratio, size * ratio)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.scale(size * ratio / 24, size * ratio / 24)
+    outer = QPainterPath()
+    outer.moveTo(12, 2)
+    outer.cubicTo(14, 7, 20, 9, 19, 15)
+    outer.cubicTo(18.5, 19.5, 15, 22, 12, 22)
+    outer.cubicTo(8, 22, 5, 19, 5, 15)
+    outer.cubicTo(5, 11, 8, 10, 9, 7)
+    outer.cubicTo(10.5, 9, 11, 10, 11.5, 11)
+    outer.cubicTo(12.5, 8, 12.5, 5, 12, 2)
+    p.fillPath(outer, QColor("#f5762a" if lit else "#c7cfdf"))
+    inner = QPainterPath()
+    inner.moveTo(12, 12)
+    inner.cubicTo(14, 15, 16, 16, 15.5, 18.5)
+    inner.cubicTo(15, 20.5, 13.5, 21, 12, 21)
+    inner.cubicTo(10, 21, 8.5, 20, 8.5, 18)
+    inner.cubicTo(8.5, 16, 11, 15, 12, 12)
+    p.fillPath(inner, QColor("#fbc531" if lit else "#e3e8f2"))
+    p.end()
+    pm.setDevicePixelRatio(ratio)
+    return pm
+
+
+def flag_pixmap(lang: str, w: int = 30, h: int = 20) -> QPixmap:
+    """Small flag: Zimbabwe for Shona, a plain 'EN' tag for English (no country is picked for English)."""
+    ratio = 2
+    pm = QPixmap(w * ratio, h * ratio)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.scale(ratio, ratio)
+    clip = QPainterPath()
+    clip.addRoundedRect(QRectF(0, 0, w, h), 3, 3)
+    p.setClipPath(clip)
+    if lang == "sn":
+        stripes = ["#319208", "#ffd200", "#de2010", "#000000", "#de2010", "#ffd200", "#319208"]
+        sh = h / 7
+        for i, c in enumerate(stripes):
+            p.fillRect(QRectF(0, i * sh, w, sh + 0.5), QColor(c))
+        tri = QPainterPath()
+        tri.moveTo(0, 0)
+        tri.lineTo(w * 0.45, h / 2)
+        tri.lineTo(0, h)
+        tri.closeSubpath()
+        p.fillPath(tri, QColor("white"))
+        p.setPen(QPen(QColor("black"), 0.8))
+        p.drawPath(tri)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor("#de2010"))
+        star = QPainterPath()
+        cx, cy, r = w * 0.15, h / 2, h * 0.17
+        import math
+        for k in range(10):
+            ang = -math.pi / 2 + k * math.pi / 5
+            rr = r if k % 2 == 0 else r * 0.45
+            pt = QPointF(cx + rr * math.cos(ang), cy + rr * math.sin(ang))
+            star.moveTo(pt) if k == 0 else star.lineTo(pt)
+        star.closeSubpath()
+        p.drawPath(star)
+    else:
+        p.fillRect(QRectF(0, 0, w, h), QColor("#2352e8"))
+        p.setPen(QColor("white"))
+        f = QFont("Inter", 7)
+        f.setBold(True)
+        f.setPixelSize(int(h * 0.55))
+        p.setFont(f)
+        p.drawText(QRectF(0, 0, w, h), Qt.AlignCenter, "EN")
+    p.end()
+    pm.setDevicePixelRatio(ratio)
+    return pm
+
+
+def logo_pixmap(size: int = 40) -> QPixmap:
+    """Blue speech bubble with sound bars, like the prototype's logo."""
+    ratio = 2
+    pm = QPixmap(size * ratio, size * ratio)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.scale(size * ratio / 40, size * ratio / 40)
+    bubble = QPainterPath()
+    bubble.addEllipse(QRectF(2, 2, 34, 34))
+    tail = QPainterPath()
+    tail.moveTo(6, 26)
+    tail.lineTo(3, 38)
+    tail.lineTo(15, 33)
+    p.fillPath(bubble.united(tail), QColor("#2352e8"))
+    p.setPen(QPen(QColor("white"), 2.6, Qt.SolidLine, Qt.RoundCap))
+    for x, hh in ((11, 5), (15.5, 10), (20, 14), (24.5, 10), (29, 5)):
+        p.drawLine(QPointF(x, 19 - hh / 2), QPointF(x, 19 + hh / 2))
+    p.end()
+    pm.setDevicePixelRatio(ratio)
+    return pm
+
+
+HERO_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 286">
+<rect width="640" height="286" fill="#d6e9fc"/>
+<circle cx="330" cy="150" r="62" fill="#fcd25a"/>
+<path d="M210 70c8-14 30-14 36 0c14-2 20 10 12 18h-56c-8-6-4-18 8-18z" fill="#ffffff" opacity=".9"/>
+<path d="M540 50c8-14 30-14 36 0c14-2 20 10 12 18h-56c-8-6-4-18 8-18z" fill="#ffffff" opacity=".9"/>
+<path d="M120 90q8-6 16 0q8-6 16 0" fill="none" stroke="#3a5a86" stroke-width="3" stroke-linecap="round"/>
+<path d="M0 200q120-60 260-20t250-10t130 10V286H0z" fill="#8cc56a"/>
+<path d="M0 230q160-50 320-10t320-20V286H0z" fill="#5fa548"/>
+<path d="M180 286q40-70 140-100q-60 40-70 100z" fill="#f0d184"/>
+<rect x="250" y="168" width="42" height="26" fill="#d98c4a"/><path d="M244 170l27-24 27 24z" fill="#b86a32"/>
+<rect x="300" y="174" width="30" height="20" fill="#d98c4a"/><path d="M295 176l20-18 20 18z" fill="#b86a32"/>
+<rect x="132" y="150" width="6" height="58" fill="#6b4a2b"/><ellipse cx="135" cy="146" rx="44" ry="12" fill="#3f8a4a"/>
+<rect x="568" y="120" width="7" height="90" fill="#6b4a2b"/><ellipse cx="571" cy="116" rx="52" ry="14" fill="#3f8a4a"/>
+<path d="M420 286q10-60 70-70h70q40 10 50 70z" fill="#7e8aa3"/>
+<path d="M440 236q30-24 80-20" fill="none" stroke="#97a3ba" stroke-width="6" stroke-linecap="round"/>
+<g transform="translate(404 70)">
+ <path d="M30 150q-20-60 30-110q55-35 100 5q35 50 10 105z" fill="#2f6ff0"/>
+ <path d="M150 90q55-5 70 40q-40 5-70-10z" fill="#1f56d6"/>
+ <path d="M60 50q-10-28 10-38q2 18 14 22q6-22 26-22q-8 20 0 34z" fill="#2f6ff0"/>
+ <ellipse cx="100" cy="118" rx="58" ry="40" fill="#e9f3ff"/>
+ <ellipse cx="78" cy="80" rx="15" ry="18" fill="#ffffff"/><ellipse cx="122" cy="80" rx="15" ry="18" fill="#ffffff"/>
+ <ellipse cx="80" cy="83" rx="9" ry="11" fill="#14223f"/><ellipse cx="120" cy="83" rx="9" ry="11" fill="#14223f"/>
+ <circle cx="83" cy="79" r="3" fill="#ffffff"/><circle cx="123" cy="79" r="3" fill="#ffffff"/>
+ <path d="M88 100l12 14 12-14z" fill="#f6a623"/>
+ <ellipse cx="62" cy="104" rx="9" ry="5" fill="#f8a5b5" opacity=".8"/><ellipse cx="138" cy="104" rx="9" ry="5" fill="#f8a5b5" opacity=".8"/>
+ <path d="M80 160v14m-8 0h16 M118 160v14m-8 0h16" stroke="#f6a623" stroke-width="5" stroke-linecap="round"/>
+</g>
+</svg>"""
+
+
+def hero_pixmap(w: int, h: int, bubble: str) -> QPixmap:
+    ratio = 2
+    pm = QPixmap(w * ratio, h * ratio)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    QSvgRenderer(QByteArray(HERO_SVG.encode())).render(p, QRectF(0, 0, w * ratio, h * ratio))
+    p.scale(ratio, ratio)
+    # speech bubble above the bird
+    sx, sy = w / 640, h / 286
+    bx, by, bw, bh = 372 * sx, 14 * sy, 150 * sx, 52 * sy
+    path = QPainterPath()
+    path.addRoundedRect(QRectF(bx, by, bw, bh), 12, 12)
+    tail = QPainterPath()
+    tail.moveTo(bx + bw * 0.6, by + bh - 2)
+    tail.lineTo(bx + bw * 0.72, by + bh + 14 * sy)
+    tail.lineTo(bx + bw * 0.78, by + bh - 2)
+    p.fillPath(path.united(tail), QColor("white"))
+    colors = ["#2352e8", "#e8522a", "#2a9d62", "#8b4ce0", "#e0a21a"]
+    f = QFont("Inter")
+    f.setBold(True)
+    f.setPixelSize(max(12, int(26 * sy)))
+    p.setFont(f)
+    fm = p.fontMetrics()
+    total = sum(fm.horizontalAdvance(ch) for ch in bubble)
+    x = bx + (bw - total) / 2
+    for i, ch in enumerate(bubble):
+        p.setPen(QColor(colors[i % len(colors)]))
+        p.drawText(QPointF(x, by + bh / 2 + fm.ascent() / 2 - 2), ch)
+        x += fm.horizontalAdvance(ch)
+    p.end()
+    pm.setDevicePixelRatio(ratio)
+    return pm
+
+
+def app_icon_pixmap(size: int = 256) -> QPixmap:
+    pm = QPixmap(size, size)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    rr = QPainterPath()
+    rr.addRoundedRect(QRectF(0, 0, size, size), size * 0.22, size * 0.22)
+    p.fillPath(rr, QColor("#2352e8"))
+    s = size / 40
+    p.scale(s, s)
+    bubble = QPainterPath()
+    bubble.addEllipse(QRectF(7, 6, 26, 26))
+    tail = QPainterPath()
+    tail.moveTo(10, 26)
+    tail.lineTo(7, 35)
+    tail.lineTo(17, 30)
+    p.fillPath(bubble.united(tail), QColor("white"))
+    p.setPen(QPen(QColor("#2352e8"), 2.4, Qt.SolidLine, Qt.RoundCap))
+    for x, hh in ((13, 4), (16.5, 8), (20, 12), (23.5, 8), (27, 4)):
+        p.drawLine(QPointF(x, 19 - hh / 2), QPointF(x, 19 + hh / 2))
+    p.end()
+    return pm
