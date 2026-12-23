@@ -84,7 +84,7 @@ def flame_pixmap(size: int = 22, lit: bool = True) -> QPixmap:
 
 
 def flag_pixmap(lang: str, w: int = 30, h: int = 20) -> QPixmap:
-    """Small flag: Zimbabwe for Shona, a plain 'EN' tag for English (no country is picked for English)."""
+    """Small flag: Zimbabwe for Shona, the British flag (Union Flag) for English."""
     ratio = 2
     pm = QPixmap(w * ratio, h * ratio)
     pm.fill(Qt.transparent)
@@ -120,16 +120,36 @@ def flag_pixmap(lang: str, w: int = 30, h: int = 20) -> QPixmap:
         star.closeSubpath()
         p.drawPath(star)
     else:
-        p.fillRect(QRectF(0, 0, w, h), QColor("#2352e8"))
-        p.setPen(QColor("white"))
-        f = QFont("Inter", 7)
-        f.setBold(True)
-        f.setPixelSize(int(h * 0.55))
-        p.setFont(f)
-        p.drawText(QRectF(0, 0, w, h), Qt.AlignCenter, "EN")
+        _union_flag(p, w, h)
     p.end()
     pm.setDevicePixelRatio(ratio)
     return pm
+
+
+def _union_flag(p: QPainter, w: float, h: float) -> None:
+    """The Union Flag, drawn on its 60 x 30 grid and stretched to w x h."""
+    p.save()
+    p.scale(w / 60, h / 30)
+    p.fillRect(QRectF(0, 0, 60, 30), QColor("#012169"))
+    white, red = QColor("white"), QColor("#c8102e")
+    p.setPen(QPen(white, 6))
+    p.drawLine(QPointF(0, 0), QPointF(60, 30))
+    p.drawLine(QPointF(60, 0), QPointF(0, 30))
+    # thin red diagonals, offset the standard way (counter-clockwise)
+    clip = QPainterPath()
+    clip.addRect(QRectF(0, 0, 60, 30))
+    p.setClipPath(clip)
+    p.setPen(QPen(red, 2))
+    p.drawLine(QPointF(0, -1), QPointF(30, 14))
+    p.drawLine(QPointF(30, 16), QPointF(60, 31))
+    p.drawLine(QPointF(60, -1), QPointF(31, 14.5))
+    p.drawLine(QPointF(0, 31), QPointF(29, 15.5))
+    p.setPen(Qt.NoPen)
+    p.fillRect(QRectF(25, 0, 10, 30), white)
+    p.fillRect(QRectF(0, 10, 60, 10), white)
+    p.fillRect(QRectF(27, 0, 6, 30), red)
+    p.fillRect(QRectF(0, 12, 60, 6), red)
+    p.restore()
 
 
 def logo_pixmap(size: int = 40) -> QPixmap:
