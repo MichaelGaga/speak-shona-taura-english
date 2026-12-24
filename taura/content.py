@@ -129,6 +129,10 @@ DIRECTIONS = {
 }
 
 PICK_QUESTION = "Unotaura mutauro upi?  ·  Which language do you speak?"
+# What the first screen says, and reads out (Listen buttons). Each is (language, text).
+PICK_ASK = [("sn", "Mhoro! Unotaura mutauro upi?"), ("en", "Hi! Which language do you speak?")]
+PICK_SAY = {"sn2en": ("sn", "Ndinotaura chiShona. Ndoda kudzidza ChiRungu."),
+            "en2sn": ("en", "I speak English. I want to learn Shona.")}
 
 # Pop-up guide, shown the first time and from the Show guide button.
 GUIDE = {
@@ -601,6 +605,7 @@ def voice_lines(direction: str) -> list[tuple[str, str]]:
         if t:
             for line, meaning, _prompt, options, _a in t["steps"]:
                 out += [(tgt, line), (ui, meaning)] + [(tgt, o) for o in options]
+    out += PICK_ASK + list(PICK_SAY.values())
     return list(dict.fromkeys(out))
 
 

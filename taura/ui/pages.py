@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import datetime
 
-from PySide6.QtCore import QSize, Qt, Signal
-from PySide6.QtGui import QAction
+from PySide6.QtCore import QRectF, QSize, Qt, Signal
+from PySide6.QtGui import QAction, QColor, QLinearGradient, QPainter, QPainterPath
 from PySide6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QProgressBar, QPushButton,
                                QVBoxLayout, QWidget)
 
@@ -15,66 +15,135 @@ from .widgets import ClickFrame, StepDot, WeekDots, button, card, icon_tile, lab
 
 # ---------------------------------------------------------------------------------------------
 class PickerPage(QWidget):
+    """First screen: the bird asks which language you speak; two big flag tiles answer. Everything can be heard."""
     picked = Signal(str)
 
-    def __init__(self, current: str | None = None):
+    def __init__(self, current: str | None = None, voice=None):
         super().__init__()
-        self.setObjectName("page")
+        self.voice = voice
         v = QVBoxLayout(self)
-        v.setContentsMargins(40, 40, 40, 40)
-        v.addStretch(1)
+        v.setContentsMargins(40, 26, 40, 26)
+        v.setSpacing(0)
         brand = QHBoxLayout()
-        brand.addStretch(1)
         logo = QLabel()
-        logo.setPixmap(art.logo_pixmap(48))
+        logo.setPixmap(art.logo_pixmap(36))
         brand.addWidget(logo)
         brand.addWidget(label("Taura", "brand"))
         brand.addStretch(1)
         v.addLayout(brand)
-        v.addSpacing(18)
-        q = label(content.PICK_QUESTION, "h1", wrap=True)
-        q.setAlignment(Qt.AlignCenter)
-        v.addWidget(q)
-        sub = label("Sarudza kwaunobva  ·  Pick where you're coming from. You can change it later.", "muted", wrap=True)
-        sub.setAlignment(Qt.AlignCenter)
-        v.addWidget(sub)
-        v.addSpacing(24)
+        v.addStretch(1)
+
+        # the bird and its speech bubble
+        top = QHBoxLayout()
+        top.addStretch(1)
+        bird = QLabel()
+        bird.setPixmap(art.bird_pixmap(250))
+        top.addWidget(bird, 0, Qt.AlignBottom)
+        bubble = _Bubble()
+        bl = QHBoxLayout(bubble)
+        bl.setContentsMargins(56, 22, 22, 22)
+        tv = QVBoxLayout()
+        tv.setSpacing(6)
+        q1 = label(content.PICK_ASK[0][1])
+        q1.setStyleSheet(f"font-size: 26px; font-weight: 700; color: {theme.NAVY};")
+        q2 = label(content.PICK_ASK[1][1])
+        q2.setStyleSheet(f"font-size: 20px; color: {theme.MUTED};")
+        tv.addWidget(q1)
+        tv.addWidget(q2)
+        bl.addLayout(tv, 1)
+        hear = QPushButton()
+        hear.setObjectName("roundSpeaker")
+        hear.setIcon(art.icon("speaker", theme.BLUE_DARK, 26))
+        hear.setIconSize(QSize(26, 26))
+        hear.setCursor(Qt.PointingHandCursor)
+        hear.setToolTip("Teerera · Listen")
+        hear.clicked.connect(lambda: self.voice and self.voice.say_all(content.PICK_ASK))
+        self.ask_btn = hear
+        bl.addWidget(hear, 0, Qt.AlignVCenter)
+        bubble.setFixedWidth(600)
+        top.addWidget(bubble, 0, Qt.AlignVCenter)
+        top.addStretch(1)
+        v.addLayout(top)
+        v.addSpacing(26)
+
+        # the two answers
         row = QHBoxLayout()
+        row.setSpacing(36)
         row.addStretch(1)
         self.cards = {}
         for d in ("sn2en", "en2sn"):
             info = content.DIRECTIONS[d]
             f = ClickFrame("pickCard")
-            f.setFixedWidth(400)
-            f.setMinimumHeight(220)
-            if d == current:
-                f.setStyleSheet(f"QFrame#pickCard {{ border-color: {theme.BLUE}; }}")
+            f.setFixedSize(450, 400)
+            if d == (current or "sn2en"):
+                f.setStyleSheet(f"QFrame#pickCard {{ border: 3px solid {theme.BLUE}; }}")
             lay = QVBoxLayout(f)
-            lay.setContentsMargins(28, 26, 28, 26)
+            lay.setContentsMargins(36, 30, 36, 30)
             lay.setSpacing(12)
-            flags = QHBoxLayout()
-            a = QLabel()
-            a.setPixmap(art.flag_pixmap(info["ui"], 48, 32))
-            arrow = label("→", "h2")
-            b = QLabel()
-            b.setPixmap(art.flag_pixmap(info["target"], 48, 32))
-            flags.addWidget(a)
-            flags.addWidget(arrow)
-            flags.addWidget(b)
-            flags.addStretch(1)
-            lay.addLayout(flags)
-            lay.addWidget(label(info["pick_title"], "h2"))
-            lay.addWidget(label(info["pick_sub"], "muted", wrap=True))
+            fl = QLabel()
+            fl.setPixmap(art.flag_pixmap(info["ui"], 180, 120))
+            lay.addWidget(fl, 0, Qt.AlignHCenter)
+            name = label(info["from_name"])
+            name.setStyleSheet(f"font-size: 38px; font-weight: 700; color: {theme.NAVY};")
+            lay.addWidget(name, 0, Qt.AlignHCenter)
+            pill = QFrame()
+            pill.setObjectName("pill")
+            pl = QHBoxLayout(pill)
+            pl.setContentsMargins(14, 8, 18, 8)
+            sm = QLabel()
+            sm.setPixmap(art.flag_pixmap(info["target"], 34, 22))
+            pl.addWidget(sm)
+            learn = label(info["pick_sub"].split("  →")[0])
+            learn.setStyleSheet(f"font-size: 15px; font-weight: 600; color: {theme.BLUE_DARK};")
+            pl.addWidget(learn)
+            lay.addWidget(pill, 0, Qt.AlignHCenter)
             lay.addStretch(1)
-            go = button("Tanga" if d == "sn2en" else "Start", "primary", cb=lambda _=False, d=d: self.picked.emit(d))
-            lay.addWidget(go, 0, Qt.AlignLeft)
+            br = QHBoxLayout()
+            listen = button("Teerera" if d == "sn2en" else "Listen", icon="speaker",
+                            cb=lambda _=False, d=d: self.voice and self.voice.say(content.PICK_SAY[d][1], content.PICK_SAY[d][0]))
+            listen.setMinimumSize(150, 54)
+            go = button(("Tanga" if d == "sn2en" else "Start") + "  →", "primary", cb=lambda _=False, d=d: self.picked.emit(d))
+            go.setMinimumSize(200, 54)
+            go.setStyleSheet("font-size: 18px;")
+            br.addWidget(listen)
+            br.addStretch(1)
+            br.addWidget(go)
+            lay.addLayout(br)
             f.clicked.connect(lambda d=d: self.picked.emit(d))
             self.cards[d] = f
             row.addWidget(f)
-            row.addSpacing(10)
         row.addStretch(1)
         v.addLayout(row)
-        v.addStretch(2)
+        v.addStretch(1)
+        foot = label("Unogona kuchinja gare gare  ·  You can switch later", "small")
+        foot.setAlignment(Qt.AlignCenter)
+        v.addWidget(foot)
+
+    def paintEvent(self, _e):
+        p = QPainter(self)
+        g = QLinearGradient(0, 0, 0, self.height())
+        g.setColorAt(0, QColor("#d6e9fc"))
+        g.setColorAt(0.55, QColor(theme.BG))
+        g.setColorAt(1, QColor(theme.BG))
+        p.fillRect(self.rect(), g)
+        p.end()
+
+
+class _Bubble(QFrame):
+    """White speech bubble with its tail pointing left, at the bird."""
+
+    def paintEvent(self, _e):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        r = QRectF(self.rect()).adjusted(34, 2, -2, -2)
+        path = QPainterPath()
+        path.addRoundedRect(r, 26, 26)
+        tail = QPainterPath()
+        tail.moveTo(r.left() + 6, r.bottom() - 46)
+        tail.lineTo(0, r.bottom() - 8)
+        tail.lineTo(r.left() + 40, r.bottom() - 18)
+        p.fillPath(path.united(tail), QColor("white"))
+        p.end()
 
 
 # ---------------------------------------------------------------------------------------------

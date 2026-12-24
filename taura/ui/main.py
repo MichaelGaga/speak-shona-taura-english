@@ -78,7 +78,7 @@ class MainWindow(QMainWindow):
 
     def show_picker(self):
         self.close_guide()
-        pk = PickerPage(self.progress.direction)
+        pk = PickerPage(self.progress.direction, self.voice)
         pk.picked.connect(self.on_pick)
         self.root.addWidget(pk)
         self.root.setCurrentWidget(pk)

@@ -71,6 +71,10 @@ QPushButton#chip:checked {{ background: {BLUE}; color: white; border-color: {BLU
 QPushButton#direction {{ background: transparent; border: 1px solid transparent; border-radius: 12px; padding: 0 10px;
                         min-height: 44px; color: {NAVY}; font-weight: 700; }}
 QPushButton#direction:hover {{ border-color: {BORDER}; background: {BG}; }}
+QPushButton#roundSpeaker {{ background: {BLUE_SOFT}; border: 0; border-radius: 28px; padding: 0;
+                            min-width: 56px; max-width: 56px; min-height: 56px; max-height: 56px; }}
+QFrame#pill {{ background: {BLUE_SOFT}; border: 0; border-radius: 16px; }}
+QPushButton#roundSpeaker:hover {{ background: {BLUE_LINE}; }}
 QPushButton#guideBtn {{ background: white; color: {NAVY}; border: 0; min-height: 36px; border-radius: 10px; padding: 0 14px; }}
 QPushButton#guideSkip {{ background: transparent; color: #c9d2e6; border: 0; min-height: 36px; padding: 0 10px; }}
 

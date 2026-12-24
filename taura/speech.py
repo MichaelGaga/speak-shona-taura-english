@@ -52,10 +52,12 @@ class Voice(QObject):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.player = None
+        self.queue: list[tuple[str, str]] = []
         if QMediaRecorder is not None:
             self.player = QMediaPlayer(self)
             self.out = QAudioOutput(self)
             self.player.setAudioOutput(self.out)
+            self.player.mediaStatusChanged.connect(self._next_in_queue)
         self.tts = None
         if QTextToSpeech is not None:
             try:
@@ -74,8 +76,23 @@ class Voice(QObject):
     def available(self) -> bool:
         return self.tts is not None and bool(self.tts.availableVoices())
 
-    def say(self, text: str, language: str) -> bool:
+    def say_all(self, lines: list[tuple[str, str]]) -> bool:
+        """Read several (language, text) lines one after another, e.g. a question in Shona then English."""
+        if not lines:
+            return False
+        self.queue = list(lines[1:])
+        lang, text = lines[0]
+        return self.say(text, lang, keep_queue=True)
+
+    def _next_in_queue(self, status) -> None:
+        if status == QMediaPlayer.MediaStatus.EndOfMedia and self.queue:
+            lang, text = self.queue.pop(0)
+            self.say(text, lang, keep_queue=True)
+
+    def say(self, text: str, language: str, keep_queue: bool = False) -> bool:
         """Speak text. language is "en" or "sn". Returns False when there's no voice on this PC."""
+        if not keep_queue:
+            self.queue = []
         rec = recording(language, text)
         if rec is not None and self.player is not None:
             if self.tts is not None:

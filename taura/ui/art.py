@@ -190,19 +190,68 @@ HERO_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 286">
 <rect x="568" y="120" width="7" height="90" fill="#6b4a2b"/><ellipse cx="571" cy="116" rx="52" ry="14" fill="#3f8a4a"/>
 <path d="M420 286q10-60 70-70h70q40 10 50 70z" fill="#7e8aa3"/>
 <path d="M440 236q30-24 80-20" fill="none" stroke="#97a3ba" stroke-width="6" stroke-linecap="round"/>
-<g transform="translate(404 70)">
- <path d="M30 150q-20-60 30-110q55-35 100 5q35 50 10 105z" fill="#2f6ff0"/>
- <path d="M150 90q55-5 70 40q-40 5-70-10z" fill="#1f56d6"/>
- <path d="M60 50q-10-28 10-38q2 18 14 22q6-22 26-22q-8 20 0 34z" fill="#2f6ff0"/>
- <ellipse cx="100" cy="118" rx="58" ry="40" fill="#e9f3ff"/>
- <ellipse cx="78" cy="80" rx="15" ry="18" fill="#ffffff"/><ellipse cx="122" cy="80" rx="15" ry="18" fill="#ffffff"/>
- <ellipse cx="80" cy="83" rx="9" ry="11" fill="#14223f"/><ellipse cx="120" cy="83" rx="9" ry="11" fill="#14223f"/>
- <circle cx="83" cy="79" r="3" fill="#ffffff"/><circle cx="123" cy="79" r="3" fill="#ffffff"/>
- <path d="M88 100l12 14 12-14z" fill="#f6a623"/>
- <ellipse cx="62" cy="104" rx="9" ry="5" fill="#f8a5b5" opacity=".8"/><ellipse cx="138" cy="104" rx="9" ry="5" fill="#f8a5b5" opacity=".8"/>
- <path d="M80 160v14m-8 0h16 M118 160v14m-8 0h16" stroke="#f6a623" stroke-width="5" stroke-linecap="round"/>
-</g>
 </svg>"""
+
+
+BIRD_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+<defs>
+ <radialGradient id="body" cx="42%" cy="35%" r="70%"><stop offset="0" stop-color="#5b97ff"/><stop offset="0.6" stop-color="#2f6ff0"/><stop offset="1" stop-color="#1d4fc4"/></radialGradient>
+ <radialGradient id="belly" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbe9ff"/></radialGradient>
+ <linearGradient id="wing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3d7cf5"/><stop offset="1" stop-color="#1a45b3"/></linearGradient>
+ <radialGradient id="shadow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#0f1e3d" stop-opacity=".28"/><stop offset="1" stop-color="#0f1e3d" stop-opacity="0"/></radialGradient>
+ <linearGradient id="beak" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc04d"/><stop offset="1" stop-color="#f08a1c"/></linearGradient>
+</defs>
+<ellipse cx="150" cy="276" rx="88" ry="14" fill="url(#shadow)"/>
+<!-- crest -->
+<path d="M132 62 C120 30 138 14 150 34 C156 10 182 14 172 50 C186 36 204 46 186 66 Z" fill="#2f6ff0"/>
+<!-- tail -->
+<path d="M222 196 C262 196 284 214 290 236 C262 236 238 228 214 216 Z" fill="url(#wing)"/>
+<!-- body -->
+<ellipse cx="150" cy="160" rx="96" ry="104" fill="url(#body)"/>
+<ellipse cx="150" cy="188" rx="64" ry="70" fill="url(#belly)"/>
+<!-- left wing tucked, right wing waving -->
+<path d="M62 150 C40 170 42 212 70 228 C78 206 80 182 76 158 Z" fill="url(#wing)"/>
+<g transform="translate(-22 6) rotate(-24 236 150)">
+ <path d="M232 150 C270 128 300 132 304 150 C292 156 286 168 276 172 C270 182 256 186 238 180 Z" fill="url(#wing)"/>
+ <path d="M268 146 l18 -4 M262 158 l20 0 M256 170 l16 2" stroke="#173f9e" stroke-width="3" stroke-linecap="round"/>
+</g>
+<!-- eyes -->
+<ellipse cx="120" cy="118" rx="25" ry="28" fill="#ffffff"/>
+<ellipse cx="180" cy="118" rx="25" ry="28" fill="#ffffff"/>
+<ellipse cx="124" cy="123" rx="15" ry="18" fill="#14223f"/>
+<ellipse cx="176" cy="123" rx="15" ry="18" fill="#14223f"/>
+<circle cx="129" cy="115" r="6" fill="#ffffff"/><circle cx="181" cy="115" r="6" fill="#ffffff"/>
+<circle cx="120" cy="131" r="2.5" fill="#ffffff" opacity=".8"/><circle cx="172" cy="131" r="2.5" fill="#ffffff" opacity=".8"/>
+<!-- brows -->
+<path d="M100 88 q20 -12 38 -2 M162 86 q18 -10 38 2" stroke="#173f9e" stroke-width="5" fill="none" stroke-linecap="round"/>
+<!-- cheeks -->
+<ellipse cx="96" cy="150" rx="13" ry="8" fill="#ff9db0" opacity=".75"/>
+<ellipse cx="204" cy="150" rx="13" ry="8" fill="#ff9db0" opacity=".75"/>
+<!-- beak, open in a smile -->
+<path d="M134 142 Q150 134 166 142 Q158 156 150 158 Q142 156 134 142 Z" fill="url(#beak)"/>
+<path d="M138 148 Q150 162 162 148 Q156 168 150 168 Q144 168 138 148 Z" fill="#e0701a"/>
+<!-- scarf in Zimbabwe colours -->
+<path d="M74 170 Q150 206 226 170 L230 192 Q150 232 70 192 Z" fill="#319208"/>
+<path d="M72 178 Q150 216 228 178" stroke="#ffd200" stroke-width="6" fill="none"/>
+<path d="M71 185 Q150 224 229 185" stroke="#de2010" stroke-width="4" fill="none"/>
+<path d="M182 200 Q196 230 188 258 L208 252 Q212 226 200 196 Z" fill="#319208"/>
+<path d="M190 206 Q200 230 196 252" stroke="#ffd200" stroke-width="4" fill="none"/>
+<!-- feet -->
+<path d="M126 262 v14 M114 278 h24 M174 262 v14 M162 278 h24" stroke="#f6a623" stroke-width="7" stroke-linecap="round"/>
+</svg>"""
+
+
+def bird_pixmap(size: int) -> QPixmap:
+    """The Taura bird on its own, size x size."""
+    ratio = 2
+    pm = QPixmap(size * ratio, size * ratio)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    QSvgRenderer(QByteArray(BIRD_SVG.encode())).render(p, QRectF(0, 0, size * ratio, size * ratio))
+    p.end()
+    pm.setDevicePixelRatio(ratio)
+    return pm
 
 
 def hero_pixmap(w: int, h: int, bubble: str) -> QPixmap:
@@ -212,16 +261,18 @@ def hero_pixmap(w: int, h: int, bubble: str) -> QPixmap:
     p = QPainter(pm)
     p.setRenderHint(QPainter.Antialiasing)
     QSvgRenderer(QByteArray(HERO_SVG.encode())).render(p, QRectF(0, 0, w * ratio, h * ratio))
+    bs = h * ratio * 0.86
+    QSvgRenderer(QByteArray(BIRD_SVG.encode())).render(p, QRectF(w * ratio * 0.64, h * ratio - bs - h * ratio * 0.02, bs, bs))
     p.scale(ratio, ratio)
     # speech bubble above the bird
     sx, sy = w / 640, h / 286
-    bx, by, bw, bh = 372 * sx, 14 * sy, 150 * sx, 52 * sy
+    bx, by, bw, bh = 300 * sx, 18 * sy, 150 * sx, 52 * sy
     path = QPainterPath()
     path.addRoundedRect(QRectF(bx, by, bw, bh), 12, 12)
     tail = QPainterPath()
-    tail.moveTo(bx + bw * 0.6, by + bh - 2)
-    tail.lineTo(bx + bw * 0.72, by + bh + 14 * sy)
-    tail.lineTo(bx + bw * 0.78, by + bh - 2)
+    tail.moveTo(bx + bw * 0.72, by + bh - 2)
+    tail.lineTo(bx + bw * 0.98, by + bh + 16 * sy)
+    tail.lineTo(bx + bw * 0.86, by + bh - 2)
     p.fillPath(path.united(tail), QColor("white"))
     colors = ["#2352e8", "#e8522a", "#2a9d62", "#8b4ce0", "#e0a21a"]
     f = QFont("Inter")
