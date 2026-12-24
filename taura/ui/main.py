@@ -12,6 +12,7 @@ from .. import __version__, content, lessons
 from ..progress import Progress
 from ..speech import Recorder, Voice
 from . import art, theme
+from .update_bar import WORDS, UpdateBar
 from .pages import LearnPage, PickerPage, PracticePage, TalkPage, WordsPage, path_items
 from .player import Player
 from .widgets import button, label
@@ -29,14 +30,44 @@ class MainWindow(QMainWindow):
         self.setWindowIcon(_app_icon())
         self.resize(1320, 900)
         self.setMinimumSize(1100, 720)
-        self.root = QStackedWidget()
-        self.setCentralWidget(self.root)
+        whole = QWidget()
+        col = QVBoxLayout(whole)
+        col.setContentsMargins(0, 0, 0, 0)
+        col.setSpacing(0)
         self.guide = None
         self.shell = None
+        self.update_bar = UpdateBar(self, words=self.update_words)
+        self.root = QStackedWidget()
+        col.addWidget(self.update_bar)
+        col.addWidget(self.root, 1)
+        col.addWidget(self._footer())
+        self.setCentralWidget(whole)
         if self.progress.direction in content.DIRECTIONS:
             self.build(self.progress.direction)
         else:
             self.show_picker()
+
+    # -- updates ------------------------------------------------------------------------------
+    def update_words(self) -> dict:
+        """The update bar's words, in the language the menus are in."""
+        d = self.progress.direction
+        return content.UPDATE_SN if d in content.DIRECTIONS and content.DIRECTIONS[d]["ui"] == "sn" else WORDS
+
+    def _footer(self) -> QWidget:
+        bar = QFrame()
+        bar.setObjectName("footer")
+        h = QHBoxLayout(bar)
+        h.setContentsMargins(40, 0, 32, 0)
+        h.addWidget(label(f"Taura {__version__}", "small"))
+        h.addStretch(1)
+        self.update_btn = button("", "plain", cb=lambda: self.update_bar.check())
+        h.addWidget(self.update_btn)
+        self._name_update_btn()
+        bar.setFixedHeight(40)
+        return bar
+
+    def _name_update_btn(self):
+        self.update_btn.setText(self.update_words().get("check", "Check for updates"))
 
     # -- direction ----------------------------------------------------------------------------
     @property
@@ -60,6 +91,7 @@ class MainWindow(QMainWindow):
     def build(self, d: str):
         self.direction = d
         self.s = content.strings(d)
+        self._name_update_btn()
         while self.root.count():
             w = self.root.widget(0)
             self.root.removeWidget(w)
@@ -252,12 +284,13 @@ class GuideOverlay(QWidget):
         row.addWidget(self.next)
         bl.addLayout(row)
         win.installEventFilter(self)
+        win.root.installEventFilter(self)    # the update bar pushes the page down when it shows
         self.setGeometry(win.rect())
         self.raise_()
         self.go(0)
 
     def eventFilter(self, obj, ev):
-        if obj is self.win and ev.type() == QEvent.Resize:
+        if obj in (self.win, self.win.root) and ev.type() == QEvent.Resize:
             self.setGeometry(self.win.rect())
             self.place()
         return False

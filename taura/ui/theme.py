@@ -30,6 +30,11 @@ QLabel#brand {{ font-size: 28px; font-weight: 700; color: {BLUE}; }}
 QLabel#wordtitle {{ font-size: 18px; font-weight: 700; color: {BLUE}; }}
 
 QFrame#topbar {{ background: {CARD}; border-bottom: 1px solid {BORDER}; }}
+QFrame#footer {{ background: {CARD}; border-top: 1px solid {BORDER}; }}
+QFrame#footer QPushButton#plain {{ min-height: 32px; font-size: 14px; }}
+QFrame#updateBar {{ background: {BLUE_SOFT}; border-bottom: 1px solid {BLUE_LINE}; }}
+QFrame#updateBar QLabel {{ color: {NAVY}; font-weight: 600; }}
+QFrame#updateBar QPushButton {{ min-height: 38px; }}
 QFrame#card {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 18px; }}
 QFrame#heroCard {{ background: #dcebfd; border: 1px solid {BLUE_LINE}; border-radius: 22px; }}
 QFrame#pickCard {{ background: {CARD}; border: 2px solid {BORDER}; border-radius: 20px; }}

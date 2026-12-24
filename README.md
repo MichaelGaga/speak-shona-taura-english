@@ -10,4 +10,7 @@ the menus, buttons and guide are in the language you already speak.
 
 Download `Taura-Setup.exe` from the Latest release. Progress is kept in `%APPDATA%\Taura`, separately for each direction.
 
+Taura checks for a newer version when it opens, and installs it when you press **Update now**. **Check for updates**
+is at the bottom of every screen. Progress is kept.
+
 The Shona wording is a first draft and wants a check by a Shona speaker. The course content is in `taura/content.py`.

@@ -70,6 +70,17 @@ def selftest(out: Path) -> int:
             app.processEvents()
             shot(win, "01-picker")
             n = 1
+            from . import updater
+            for d in ("en2sn", "sn2en"):    # the update bar, in both languages
+                win.progress.set_direction(d)
+                win.build(d)
+                win.update_bar.on_checked(updater.Release("9.9.9", updater.DOWNLOADS + "latest/x.exe", 1), quiet=True)
+                assert win.update_bar.isVisible() and "9.9.9" in win.update_bar.msg.text(), "update bar did not show"
+                n += 1
+                shot(win, f"{n:02d}-update-bar-{d}")
+                win.update_bar.hide()
+            win.show_picker()
+            log.append("update bar shows for a newer version, in both languages")
             for d in ("sn2en", "en2sn"):
                 tag = "shona-to-english" if d == "sn2en" else "english-to-shona"
                 win.on_pick(d)

@@ -79,6 +79,20 @@ STRINGS = {
     },
 }
 
+# The update bar in Shona (a draft, like the rest of the Shona wording). English is in ui/update_bar.py.
+UPDATE_SN = {
+    "check": "Tsvaga Taura itsva",
+    "looking": "Kutsvaga {app} itsva…",
+    "ready": "{app} {new} yagadzirira. Iwe une {old}.",
+    "newest": "Une {app} itsva kwazvo ({old}).",
+    "offline": "Hatina kukwanisa kusvika paGitHub. Tarisa indaneti yako, woedza zvakare.",
+    "busy": "Mirira kuti zviri kuitwa zvipere, wobva wadzvanya Vandudza izvozvi.",
+    "downloading": "Kudhawunirodha {app} {new}…  {pct}%",
+    "installing": "Kuisa {app} itsva. Ichavhurika zvakare munguva pfupi…",
+    "failed": "Hazvina kupera. {why}",
+    "now": "Vandudza izvozvi", "later": "Gare gare", "close": "Vhara", "again": "Edza zvakare",
+}
+
 DIRECTIONS = {
     "sn2en": {"ui": "sn", "target": "en", "from_name": "chiShona", "to_name": "English",
               "pick_title": "Ndinotaura chiShona", "pick_sub": "Ndoda kudzidza ChiRungu  →  learn English",

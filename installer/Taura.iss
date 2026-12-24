@@ -2,7 +2,7 @@
 ; GitHub builds it on every push (see .github/workflows/build.yml).
 
 #ifndef AppVersion
-  #define AppVersion "0.1.1"
+  #define AppVersion "0.1.2"
 #endif
 
 [Setup]
