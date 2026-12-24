@@ -1,13 +1,14 @@
-"""The four tabs (Learn, Practice, Word bank, Conversations) and the first-launch picker."""
+"""The tabs: Today, one page per skill (Sounds, Words, Grammar, Speaking), the Word bank, and the first-launch picker."""
 from __future__ import annotations
 
 import datetime
 
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import (QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QProgressBar, QPushButton,
+                               QVBoxLayout, QWidget)
 
-from .. import content, lessons
+from .. import adaptive, content, lessons
 from . import art, theme
 from .widgets import ClickFrame, StepDot, WeekDots, button, card, icon_tile, label, page, rule
 
@@ -77,236 +78,205 @@ class PickerPage(QWidget):
 
 
 # ---------------------------------------------------------------------------------------------
-class LearnPage(QWidget):
+class TodayPage(QWidget):
+    """One next step, your four skills, and a review row when there are missed words. Nothing else."""
+
     def __init__(self, app):
         super().__init__()
         self.app = app
         lay = QVBoxLayout(self)
         lay.setContentsMargins(0, 0, 0, 0)
-        col, v, sc = page()
+        col, v, sc = page(1040)
         lay.addWidget(sc)
         s, d, prog = app.s, app.direction, app.progress
-        items = path_items(d)
-        nxt = next((it for it in items if not prog.is_done(it["id"])), items[0])
+        v.setSpacing(16)
 
-        # hero
+        top = QHBoxLayout()
+        top.addWidget(label(s["today"], "h1"))
+        top.addStretch(1)
+        streak = prog.streak()
+        fl = QLabel()
+        fl.setPixmap(art.flame_pixmap(22, streak > 0))
+        top.addWidget(fl)
+        top.addWidget(label(s["streak_days"].format(n=streak), "muted"))
+        top.addSpacing(10)
+        top.addWidget(WeekDots(_week_names(prog.week(), app.ui_lang), small=True))
+        v.addLayout(top)
+
+        nu = adaptive.next_up(d, prog)
+        self.next_up = nu
         hero = QWidget()
         hero.setObjectName("heroCard")
-        hero.setStyleSheet(f"QWidget#heroCard {{ background: #e3eefd; border: 1px solid {theme.BLUE_LINE}; border-radius: 22px; }}")
+        hero.setStyleSheet(f"QWidget#heroCard {{ background: #e3eefd; border: 2px solid {theme.BLUE_LINE}; border-radius: 22px; }}")
         hero.setAttribute(Qt.WA_StyledBackground, True)
         hl = QHBoxLayout(hero)
-        hl.setContentsMargins(40, 30, 20, 20)
+        hl.setContentsMargins(36, 26, 18, 18)
         tv = QVBoxLayout()
-        tv.setSpacing(10)
-        tv.addWidget(label(nxt["kicker"].upper(), "kicker"))
-        t = label(nxt["title"], "hero", wrap=True)
-        tv.addWidget(t)
-        tv.addWidget(label(nxt["sub"], "muted", wrap=True))
-        tv.addSpacing(8)
+        tv.setSpacing(8)
+        skill_name = s[nu["skill"]] if nu["skill"] else ""
+        if nu["kind"] == "lesson":
+            _lid, _sk, i, lesson = content.find_lesson(d, nu["lid"])
+            total = len(content.SKILLS[d][nu["skill"]])
+            kick = f"{s['next_up']}  ·  {skill_name}  ·  {s['level_of'].format(n=i + 1, t=total)}"
+            title, mins = lesson["title"], lesson["mins"]
+        elif nu["kind"] == "review":
+            kick, title, mins = s["next_up"], s["review_title"], 3
+        else:
+            kick, title, mins = s["next_up"], s["mixed"], 3
+        tv.addWidget(label(kick.upper(), "kicker"))
+        tv.addWidget(label(title, "hero", wrap=True))
+        why = s[nu["why"]].format(skill=skill_name, n=nu["n"])
+        tv.addWidget(label(why, "muted", wrap=True))
+        tv.addSpacing(6)
         br = QHBoxLayout()
-        go = button(s["start_lesson"] if nxt["kind"] == "lesson" else s["start_talk"], "primary", icon="play",
-                    color="white", cb=lambda: app.open_item(nxt["id"]))
-        go.setMinimumWidth(180)
+        go = button(s["start"], "primary", icon="play", color="white", cb=app.start_next)
+        go.setMinimumWidth(200)
+        go.setMinimumHeight(54)
+        go.setStyleSheet("font-size: 18px;")
         self.start_btn = go
         br.addWidget(go)
-        mins = QLabel()
-        mins.setPixmap(art.icon_pixmap("clock", theme.MUTED, 18))
+        clock = QLabel()
+        clock.setPixmap(art.icon_pixmap("clock", theme.MUTED, 18))
         br.addSpacing(12)
-        br.addWidget(mins)
-        br.addWidget(label(f"{nxt['mins']} {s['min']}", "muted"))
+        br.addWidget(clock)
+        br.addWidget(label(f"{mins} {s['min']}", "muted"))
         br.addStretch(1)
         tv.addLayout(br)
         tv.addStretch(1)
         hl.addLayout(tv, 5)
         pic = QLabel()
-        bubble = "a e i o u" if d == "en2sn" else "a b c"
-        pm = art.hero_pixmap(520, 232, bubble)
-        pic.setPixmap(pm)
-        pic.setFixedSize(520, 232)
-        pic.setStyleSheet("border-radius: 16px;")
+        pic.setPixmap(art.hero_pixmap(400, 178, "a e i o u" if d == "en2sn" else "a b c"))
+        pic.setFixedSize(400, 178)
         hl.addWidget(pic, 0, Qt.AlignRight | Qt.AlignVCenter)
         v.addWidget(hero)
 
-        # path + side column
-        cols = QHBoxLayout()
-        cols.setSpacing(22)
-        left = QVBoxLayout()
-        left.setSpacing(12)
-        ph = QHBoxLayout()
-        ph.addWidget(label(s["learning_path"], "h2"))
-        ph.addStretch(1)
-        ph.addWidget(label(s["lessons_done"].format(done=sum(prog.is_done(i["id"]) for i in items),
-                                                    total=len(items)), "muted"))
-        left.addLayout(ph)
-        units = {}
-        for it in items:
-            units.setdefault(it["unit_i"], []).append(it)
-        for ui_, its in units.items():
-            left.addWidget(self._unit(ui_, its, nxt["id"]))
-        left.addStretch(1)
-        cols.addLayout(left, 7)
+        misses = len(prog.side()["mistakes"])
+        if misses and nu["kind"] != "review":
+            rv, rl = card()
+            row = QHBoxLayout()
+            ic = QLabel()
+            ic.setPixmap(art.icon_pixmap("target", "#c25a12", 26))
+            row.addWidget(ic)
+            row.addSpacing(6)
+            row.addWidget(label(s["why_review"].format(n=misses), "h3"), 1)
+            row.addWidget(button(s["start"], cb=lambda: app.open_practice("again")))
+            rl.addLayout(row)
+            v.addWidget(rv)
 
-        right = QVBoxLayout()
-        right.setSpacing(16)
-        wk, wl = card()
-        hh = QHBoxLayout()
-        hh.addWidget(label(s["this_week"], "h3"))
-        hh.addStretch(1)
-        week = prog.week()
-        hh.addWidget(label(s["days"].format(n=sum(1 for _d, done, _t in week if done)), "muted"))
-        wl.addLayout(hh)
-        wl.addWidget(WeekDots(_week_names(week, app.ui_lang)))
-        wl.addWidget(rule())
-        wl.addWidget(label(s["streak_on"] if prog.streak() else s["streak_hint"], "muted", wrap=True))
-        right.addWidget(wk)
+        v.addSpacing(4)
+        v.addWidget(label(s["your_skills"], "h2"))
+        g = QGridLayout()
+        g.setSpacing(16)
+        self.tiles = {}
+        for k, skill in enumerate(content.SKILL_KEYS):
+            done, total = adaptive.skill_progress(d, prog, skill)
+            f = ClickFrame("card")
+            fl_ = QVBoxLayout(f)
+            fl_.setContentsMargins(20, 18, 20, 18)
+            fl_.setSpacing(8)
+            fl_.addWidget(icon_tile(content.SKILL_ICONS[skill], 46))
+            fl_.addWidget(label(s[skill], "h3"))
+            fl_.addWidget(label(s[skill + "_sub"], "small", wrap=True))
+            fl_.addStretch(1)
+            nxt = min(done + 1, total)
+            fl_.addWidget(label(s["level_of"].format(n=nxt, t=total) if done < total else s["score"].format(r=done, t=total), "muted"))
+            bar = QProgressBar()
+            bar.setTextVisible(False)
+            bar.setMaximum(total)
+            bar.setValue(done)
+            fl_.addWidget(bar)
+            f.setMinimumHeight(220)
+            f.clicked.connect(lambda skill=skill: app.show_tab(skill))
+            self.tiles[skill] = f
+            g.addWidget(f, 0, k)
+        v.addLayout(g)
+        v.addStretch(1)
 
-        bank = content.word_bank(d)
-        w = bank[datetime.date.today().toordinal() % len(bank)]
-        wd, wdl = card()
-        top = QHBoxLayout()
-        sun = QLabel()
-        sun.setPixmap(art.icon_pixmap("sun", "#e0a21a", 20))
-        top.addWidget(sun)
-        top.addWidget(label(s["word_of_day"].upper(), "kicker"))
-        top.addStretch(1)
-        sv = QPushButton()
-        sv.setObjectName("plain")
-        sv.setToolTip(s["save"])
-        sv.setCursor(Qt.PointingHandCursor)
 
-        def paint_save():
-            on = prog.is_saved(w["word"])
-            sv.setIcon(art.icon("bookmark", theme.BLUE if on else theme.MUTED, 20, fill=on))
-        paint_save()
-        sv.clicked.connect(lambda: (prog.toggle_saved(w["word"]), paint_save()))
-        top.addWidget(sv)
-        wdl.addLayout(top)
-        wdl.addWidget(label(w["word"], "bigword", wrap=True))
-        wdl.addWidget(label(w["meaning"], "meaning", wrap=True))
-        wdl.addWidget(label(w["tip"], "tip", wrap=True))
-        play = button(s["play"], icon="speaker",
-                      cb=lambda: app.voice.say(w["word"], content.DIRECTIONS[d]["target"]))
-        wdl.addWidget(play, 0, Qt.AlignLeft)
-        right.addWidget(wd)
-        right.addStretch(1)
-        cols.addLayout(right, 4)
-        v.addLayout(cols)
+# ---------------------------------------------------------------------------------------------
+class SkillPage(QWidget):
+    """One skill: its levels in order, the current one marked, plus the quick check to skip ahead."""
 
-    def _unit(self, ui_: int, its: list[dict], current_id: str) -> QWidget:
-        s, prog = self.app.s, self.app.progress
-        f, lay = card()
-        lay.setContentsMargins(0, 0, 0, 10)
-        lay.setSpacing(0)
-        head = QWidget()
-        hl = QHBoxLayout(head)
-        hl.setContentsMargins(24, 18, 24, 18)
-        hl.addWidget(icon_tile(its[0]["unit_icon"]))
-        tv = QVBoxLayout()
-        tv.setSpacing(2)
-        tv.addWidget(label(f"{s['unit'].upper()} {ui_ + 1}", "kicker"))
-        tv.addWidget(label(its[0]["unit_title"], "h3"))
-        if its[0]["unit_sub"]:
-            tv.addWidget(label(its[0]["unit_sub"], "small"))
-        hl.addLayout(tv, 1)
-        hl.addWidget(label(f"{sum(prog.is_done(i['id']) for i in its)}/{len(its)}", "muted"))
-        lay.addWidget(head)
-        lay.addWidget(rule())
-        body = QWidget()
-        bl = QVBoxLayout(body)
-        bl.setContentsMargins(12, 10, 12, 0)
-        bl.setSpacing(4)
-        for n, it in enumerate(its, 1):
-            state = "done" if prog.is_done(it["id"]) else ("current" if it["id"] == current_id else "todo")
-            row = QPushButton()
-            row.setObjectName("lessonRow")
-            row.setProperty("current", state == "current")
-            row.setCursor(Qt.PointingHandCursor)
-            row.clicked.connect(lambda _=False, i=it["id"]: self.app.open_item(i))
+    def __init__(self, app, skill: str):
+        super().__init__()
+        self.app, self.skill = app, skill
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(0, 0, 0, 0)
+        col, v, sc = page(900)
+        lay.addWidget(sc)
+        s, d, prog = app.s, app.direction, app.progress
+        head = QHBoxLayout()
+        head.addWidget(icon_tile(content.SKILL_ICONS[skill], 60))
+        head.addSpacing(8)
+        hv = QVBoxLayout()
+        hv.setSpacing(2)
+        hv.addWidget(label(s[skill], "h1"))
+        hv.addWidget(label(s[skill + "_sub"], "muted"))
+        head.addLayout(hv, 1)
+        done, total = adaptive.skill_progress(d, prog, skill)
+        head.addWidget(label(s["score"].format(r=done, t=total).split(" ")[0] + f" / {total}", "h2"))
+        v.addLayout(head)
+
+        lessons = content.SKILLS[d][skill]
+        current = next((i for i in range(len(lessons)) if not prog.is_done(content.lesson_id(skill, i))), None)
+        if done == 0:
+            ck, cl = card()
+            row = QHBoxLayout()
+            tv = QVBoxLayout()
+            tv.addWidget(label(s["check_title"], "h3"))
+            tv.addWidget(label(s["check_sub"], "muted", wrap=True))
+            row.addLayout(tv, 1)
+            self.check_btn = button(s["check_btn"], icon="target", cb=lambda: app.open_check(skill))
+            row.addWidget(self.check_btn)
+            cl.addLayout(row)
+            v.addWidget(ck)
+
+        f, fl = card()
+        fl.setContentsMargins(12, 12, 12, 12)
+        fl.setSpacing(4)
+        self.rows = []
+        for i, lesson in enumerate(lessons):
+            lid = content.lesson_id(skill, i)
+            is_done = prog.is_done(lid)
+            state = "done" if is_done else ("current" if i == current else "todo")
+            row = QFrame()
+            row.setObjectName("levelRow")
+            if state == "current":
+                row.setStyleSheet(f"QFrame#levelRow {{ background: {theme.BLUE_SOFT}; border-radius: 14px; }}")
             rl = QHBoxLayout(row)
-            rl.setContentsMargins(10, 0, 14, 0)
-            rl.addWidget(StepDot(n, state))
+            rl.setContentsMargins(14, 10, 14, 10)
+            rl.addWidget(StepDot(i + 1, state))
             rl.addSpacing(8)
-            tl = label(it["title"])
-            tl.setStyleSheet(f"font-size: 16px; font-weight: {600 if state == 'current' else 500};"
-                             f" color: {theme.BLUE_DARK if state == 'current' else theme.NAVY};")
-            rl.addWidget(tl, 1)
-            ml = label(f"{it['mins']} {s['min']}", "muted")
-            rl.addWidget(ml)
-            chev = QLabel()
-            chev.setPixmap(art.icon_pixmap("right", theme.MUTED, 16))
-            rl.addWidget(chev)
-            row.setMinimumHeight(54)
-            bl.addWidget(row)
-        lay.addWidget(body)
-        return f
+            tv = QVBoxLayout()
+            tv.setSpacing(0)
+            tl = label(lesson["title"])
+            tl.setStyleSheet(f"font-size: 17px; font-weight: {700 if state == 'current' else 500};"
+                             f" color: {theme.BLUE_DARK if state == 'current' else (theme.NAVY if state == 'done' else theme.MUTED)};")
+            tv.addWidget(tl)
+            sub = s["level_of"].format(n=i + 1, t=len(lessons)) + f"  ·  {lesson['mins']} {s['min']}"
+            sc_ = prog.score(lid)
+            if sc_:
+                sub += "  ·  " + s["score"].format(r=sc_[0], t=sc_[1])
+            tv.addWidget(label(sub, "small"))
+            rl.addLayout(tv, 1)
+            if state == "current":
+                b = button(s["start"], "primary", icon="play", color="white", cb=lambda _=False, l=lid: app.open_item(l))
+            elif state == "done":
+                b = button(s["do_again"], cb=lambda _=False, l=lid: app.open_item(l))
+            else:
+                b = button(s["open"], cb=lambda _=False, l=lid: app.open_item(l))
+            b.setMinimumWidth(120)
+            rl.addWidget(b)
+            fl.addWidget(row)
+            self.rows.append(row)
+        v.addWidget(f)
+        v.addStretch(1)
 
 
 def _week_names(week, lang):
     sn = {"Mon": "Muv", "Tue": "Chip", "Wed": "Chit", "Thu": "China", "Fri": "Chish", "Sat": "Mug", "Sun": "Svo"}
     return [((sn[d] if lang == "sn" else d), done, today) for d, done, today in week]
 
-
-def path_items(direction: str) -> list[dict]:
-    """The learning path: every lesson, then the conversations as the last unit."""
-    s = content.strings(direction)
-    out = []
-    for lid, ui_, li, unit, lesson in content.all_lessons(direction):
-        out.append({"id": lid, "kind": "lesson", "unit_i": ui_, "unit_title": unit["title"], "unit_sub": unit.get("sub", ""),
-                    "unit_icon": unit["icon"], "title": lesson["title"], "mins": lesson["mins"],
-                    "kicker": f"{s['unit']} {ui_ + 1}  ·  {s['lesson']} {li + 1}",
-                    "sub": unit.get("sub", "") if direction == "sn2en" else unit["sub"], "lesson": lesson})
-    talks = content.COURSES[direction]["talks"]
-    u6 = len(content.COURSES[direction]["units"])
-    t_title = "Hurukuro dzemazuva ese" if direction == "sn2en" else "Everyday conversations"
-    t_sub = "Everyday conversations" if direction == "sn2en" else "Play one side of a conversation"
-    for k, talk in enumerate(talks):
-        out.append({"id": lessons.talk_id(k), "kind": "talk", "unit_i": u6, "unit_title": t_title, "unit_sub": t_sub,
-                    "unit_icon": "chat", "title": talk["title"], "mins": 3,
-                    "kicker": f"{s['unit']} {u6 + 1}  ·  {s['lesson']} {k + 1}", "sub": talk["sub"], "talk": talk})
-    return out
-
-
-# ---------------------------------------------------------------------------------------------
-class PracticePage(QWidget):
-    def __init__(self, app):
-        super().__init__()
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(0, 0, 0, 0)
-        col, v, sc = page()
-        lay.addWidget(sc)
-        s, prog = app.s, app.progress
-        v.addWidget(label(s["practice"], "h1"))
-        v.addWidget(label(s["practice_sub"], "muted"))
-        g = QGridLayout()
-        g.setSpacing(18)
-        saved_n, miss_n = len(prog.side()["saved"]), len(prog.side()["mistakes"])
-        rows = [
-            ("ear", "sound", s["ear"], s["ear_sub"], s["ear_btn"], True),
-            ("mixed", "practice", s["mixed"], s["mixed_sub"], s["mixed_btn"], True),
-            ("saved", "bookmark", s["saved"], s["saved_sub"], s["saved_btn"] if saved_n else s["saved_none"], saved_n > 0),
-            ("again", "target", s["again"], s["again_sub"], s["again_btn"] if miss_n else s["again_none"], miss_n > 0),
-        ]
-        tints = {"sound": ("#eaf0fe", "#2352e8"), "practice": ("#e4f6ef", "#13805c"),
-                 "bookmark": ("#efe9fd", "#6b46d9"), "target": ("#fdeee2", "#c25a12")}
-        self.buttons = {}
-        for k, (kind, ic, title, sub, btn, ok) in enumerate(rows):
-            f, fl = card()
-            t = QLabel()
-            bg, fg = tints[ic]
-            t.setFixedSize(52, 52)
-            t.setAlignment(Qt.AlignCenter)
-            t.setStyleSheet(f"background: {bg}; border-radius: 14px;")
-            t.setPixmap(art.icon_pixmap(ic, fg, 26))
-            fl.addWidget(t)
-            fl.addWidget(label(title, "h2"))
-            fl.addWidget(label(sub, "muted", wrap=True))
-            b = button(btn, cb=lambda _=False, kind=kind: app.open_practice(kind))
-            b.setEnabled(ok)
-            self.buttons[kind] = b
-            fl.addWidget(b, 0, Qt.AlignLeft)
-            g.addWidget(f, k // 2, k % 2)
-        v.addLayout(g)
-        v.addStretch(1)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -333,6 +303,9 @@ class WordsPage(QWidget):
         for b in (self.all_btn, self.saved_btn):
             b.setCheckable(True)
             top.addWidget(b)
+        self.practise_btn = button(s["saved_btn"], "primary", icon="play", color="white",
+                                   cb=lambda: app.open_practice("saved"))
+        top.addWidget(self.practise_btn)
         v.addLayout(top)
         self.grid_host = QWidget()
         self.grid = QGridLayout(self.grid_host)
@@ -388,7 +361,9 @@ class WordsPage(QWidget):
         return f
 
     def _count(self):
-        self.saved_btn.setText(self.app.s["saved_n"].format(n=len(self.app.progress.side()["saved"])))
+        n = len(self.app.progress.side()["saved"])
+        self.saved_btn.setText(self.app.s["saved_n"].format(n=n))
+        self.practise_btn.setEnabled(n > 0)
 
     def set_mode(self, saved_only: bool):
         self.saved_only = saved_only
@@ -414,31 +389,3 @@ class WordsPage(QWidget):
         self.empty.setVisible(n == 0)
 
 
-# ---------------------------------------------------------------------------------------------
-class TalkPage(QWidget):
-    def __init__(self, app):
-        super().__init__()
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(0, 0, 0, 0)
-        col, v, sc = page()
-        lay.addWidget(sc)
-        s = app.s
-        v.addWidget(label(s["talk"], "h1"))
-        v.addWidget(label(s["talk_sub"], "muted"))
-        g = QGridLayout()
-        g.setSpacing(18)
-        for k, talk in enumerate(content.COURSES[app.direction]["talks"]):
-            f, fl = card()
-            fl.addWidget(icon_tile(talk["icon"]))
-            top = QHBoxLayout()
-            top.addWidget(label(talk["title"], "h2"), 1)
-            if app.progress.is_done(lessons.talk_id(k)):
-                done = QLabel()
-                done.setPixmap(art.icon_pixmap("check", theme.GREEN, 22))
-                top.addWidget(done)
-            fl.addLayout(top)
-            fl.addWidget(label(talk["sub"], "muted", wrap=True))
-            fl.addWidget(button(s["start_talk"], cb=lambda _=False, k=k: app.open_item(lessons.talk_id(k))), 0, Qt.AlignLeft)
-            g.addWidget(f, k // 2, k % 2)
-        v.addLayout(g)
-        v.addStretch(1)

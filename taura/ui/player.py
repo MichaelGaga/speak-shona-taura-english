@@ -68,8 +68,8 @@ class Player(QWidget):
     # -- starting -----------------------------------------------------------------------------
     def start(self, item_id: str, kicker: str, title: str, cards: list[dict], next_id: str | None = None):
         s = self.app.s
-        self.item_id, self.cards, self.i, self.next_id = item_id, cards, 0, next_id
-        self.answers, self.right = {}, 0
+        self.item_id, self.cards, self.i, self.next_id = item_id, list(cards), 0, next_id
+        self.answers, self.right, self.done_note = {}, 0, None
         self.kicker.setText(kicker.upper())
         self.title.setText(title)
         self.close_btn.setText(s["close"])
@@ -160,7 +160,7 @@ class Player(QWidget):
         lb = label(c["label"], "meaning")
         lb.setAlignment(Qt.AlignCenter)
         self._add(lb)
-        self._play_row(c["big"] if self._target_lang() == "sn" else c["label"].split(",")[0])
+        self._play_row(content.sound_text(self.app.direction, ("sound", c["big"], c["label"], c["tip"])))
         self._add(label(c["tip"], "tip", wrap=True))
         self._record_row()
 
@@ -182,9 +182,17 @@ class Player(QWidget):
         w = label(c["word"], "bigword", wrap=True)
         w.setAlignment(Qt.AlignCenter)
         self._add(w)
+        mrow = QHBoxLayout()
+        mrow.addStretch(1)
         m = label(c["meaning"], "meaning", wrap=True)
         m.setAlignment(Qt.AlignCenter)
-        self._add(m)
+        mrow.addWidget(m)
+        ui = content.DIRECTIONS[self.app.direction]["ui"]
+        mp = button("", "plain", icon="speaker", color=theme.MUTED, cb=lambda: self.app.voice.say(c["meaning"], ui))
+        mp.setToolTip(s["play"])
+        mrow.addWidget(mp)
+        mrow.addStretch(1)
+        self.content_lay.addLayout(mrow)
         self._play_row(c["word"])
         self._add(label(c["tip"], "tip", wrap=True))
         self._record_row()
@@ -193,6 +201,8 @@ class Player(QWidget):
         s = self.app.s
         q = {"what_means": s["what_means"], "how_say": s["how_say"], "listen_pick": s["listen_pick"]}[c["mode"]]
         self._add(label(q.upper(), "kicker"))
+        if c.get("again"):
+            self._add(label(s["repeat_note"], "muted"))
         if c["prompt"]:
             p = label(c["prompt"], "bigword", wrap=True)
             p.setAlignment(Qt.AlignCenter)
@@ -204,6 +214,8 @@ class Player(QWidget):
     def _card_talk(self, c):
         s = self.app.s
         self._add(label(s["says"].format(who=c["who"]).upper(), "kicker"))
+        if c.get("again"):
+            self._add(label(s["repeat_note"], "muted"))
         self._add(label(c["line"], "bubble"), Qt.AlignLeft)
         lang = self._target_lang()
         b = button(c["line"] and ("▸ " + s["show_meaning"]), "plain")
@@ -248,6 +260,12 @@ class Player(QWidget):
             return
         self.answers[self.i] = k
         self._show_result(k, record=True)
+        c = self.cards[self.i]
+        if k != c["answer"] and not c.get("check") and not c.get("again"):
+            again = dict(c, again=True)     # adaptive: a missed question comes back at the end of the lesson
+            self.cards.append(again)
+            self.bar.setMaximum(len(self.cards))
+            self.count.setText(f"{self.i + 1} / {len(self.cards)}")
 
     def _show_result(self, k: int, record: bool):
         c = self.cards[self.i]
@@ -324,7 +342,9 @@ class Player(QWidget):
         asked = sum(1 for c in self.cards if c["kind"] in ("pick", "talk"))
         if self.item_id.startswith("practice"):
             title = s["set_done"]
-        elif self.item_id.startswith("t"):
+        elif self.item_id.startswith("check:"):
+            title = s["check_title"]
+        elif self.item_id.startswith("speaking") and any(c["kind"] == "talk" for c in self.cards):
             title = s["talk_done"]
         else:
             title = s["lesson_done"]
@@ -342,7 +362,11 @@ class Player(QWidget):
             sub = label(s["lesson_done_sub"].format(r=self.right, t=asked), "muted")
             sub.setAlignment(Qt.AlignCenter)
             self._add(sub)
-        self.next_btn.setText(s["next_lesson"] if self.next_id else s["back_to_path"])
+        if self.done_note:
+            note = label(self.done_note, "h3", wrap=True)
+            note.setAlignment(Qt.AlignCenter)
+            self._add(note)
+        self.next_btn.setText(s["next_up"] if self.next_id else s["back_to_path"])
 
 
 def _icon(name: str):

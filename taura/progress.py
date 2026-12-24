@@ -56,7 +56,21 @@ class Progress:
         if item_id not in s["done"]:
             s["done"].append(item_id)
         s["scores"][item_id] = [right, total]
+        s["last"] = item_id
         self.practised_today()
+
+    def mark_tested(self, item_id: str) -> None:
+        """Skipped by the quick check: counts as done, with no score."""
+        s = self.side()
+        if item_id not in s["done"]:
+            s["done"].append(item_id)
+        s.setdefault("tested", [])
+        if item_id not in s["tested"]:
+            s["tested"].append(item_id)
+        self.save()
+
+    def score(self, item_id: str):
+        return self.side()["scores"].get(item_id)
 
     def done_count(self) -> int:
         return len(self.side()["done"])

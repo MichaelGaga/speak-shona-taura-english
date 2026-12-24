@@ -3,10 +3,11 @@
 One app for learning English from Shona, or Shona from English. Pick where you're coming from when it opens;
 the menus, buttons and guide are in the language you already speak.
 
-- **Learn**: 6 units each way (5 units of lessons and a unit of conversations), 24 in all.
-- **Practice**: ear training, mixed review, saved words and Try again (your missed questions).
-- **Word bank**: every word in the course, searchable in Shona or English, with bookmarks.
-- **Conversations**: play one side of a real conversation.
+- **Today**: one next step, picked for you (the skill that's behind, a lesson to redo, or words you missed).
+- **Sounds, Words, Grammar, Speaking**: each skill has its own levels, plus a quick check to skip what you know.
+- **Word bank**: every word in the course, searchable in Shona or English, with bookmarks and saved-word practice.
+- **Voices**: every word and line is read out by a natural British English voice or a Shona voice, made at build
+  time by `tools/make_voices.py` (Piper for English; Meta's MMS model for Shona, CC BY-NC 4.0, not for selling).
 
 Download `Taura-Setup.exe` from the Latest release. Progress is kept in `%APPDATA%\Taura`, separately for each direction.
 

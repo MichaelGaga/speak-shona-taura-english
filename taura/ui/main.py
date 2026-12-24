@@ -1,4 +1,4 @@
-"""Main window: top bar, the four tabs, the lesson player and the pop-up guide."""
+"""Main window: top bar, Today, the four skill tabs, the Word bank, the lesson player and the pop-up guide."""
 from __future__ import annotations
 
 import random
@@ -8,16 +8,18 @@ from PySide6.QtGui import QColor, QPainter, QPainterPath
 from PySide6.QtWidgets import (QButtonGroup, QFrame, QHBoxLayout, QLabel, QMainWindow, QPushButton, QStackedWidget,
                                QVBoxLayout, QWidget)
 
-from .. import __version__, content, lessons
+from .. import __version__, adaptive, content, lessons
 from ..progress import Progress
 from ..speech import Recorder, Voice
 from . import art, theme
 from .update_bar import WORDS, UpdateBar
-from .pages import LearnPage, PickerPage, PracticePage, TalkPage, WordsPage, path_items
+from .pages import PickerPage, SkillPage, TodayPage, WordsPage
 from .player import Player
 from .widgets import button, label
 
-TABS = ("learn", "practice", "words", "talk")
+TABS = ("today", "sounds", "vocab", "grammar", "speaking", "wordbank")
+TAB_ICONS = {"today": "sun", "sounds": "sound", "vocab": "book", "grammar": "blocks", "speaking": "chat",
+             "wordbank": "words"}
 
 
 class MainWindow(QMainWindow):
@@ -107,12 +109,12 @@ class MainWindow(QMainWindow):
         self.player = Player(self)
         self.player.closed.connect(lambda: self.show_tab(self.tab))
         self.player.finished.connect(self.on_finished)
-        self.player.next_requested.connect(self.open_item)
+        self.player.next_requested.connect(lambda _id: self.start_next())
         self.pages.addWidget(self.player)
         self.tab_pages = {}
         self.root.addWidget(self.shell)
         self.root.setCurrentWidget(self.shell)
-        self.show_tab("learn")
+        self.show_tab("today")
 
     def _topbar(self) -> QWidget:
         s, info = self.s, content.DIRECTIONS[self.direction]
@@ -127,21 +129,20 @@ class MainWindow(QMainWindow):
         h.addStretch(1)
         self.tab_btns = {}
         grp = QButtonGroup(self)
-        icons = {"learn": "learn", "practice": "practice", "words": "words", "talk": "talk"}
         for t in TABS:
-            b = QPushButton("  " + s[t])
+            b = QPushButton(" " + s["words" if t == "wordbank" else t])
             b.setObjectName("tab")
             b.setCheckable(True)
             b.setCursor(Qt.PointingHandCursor)
-            b.setIcon(art.icon(icons[t], theme.MUTED, 20))
+            b.setIcon(art.icon(TAB_ICONS[t], theme.MUTED, 20))
             b.setIconSize(QSize(20, 20))
             b.clicked.connect(lambda _=False, t=t: self.show_tab(t))
             grp.addButton(b)
             h.addWidget(b)
-            h.addSpacing(18)
+            h.addSpacing(4)
             self.tab_btns[t] = b
         h.addStretch(1)
-        db = QPushButton(f"  {info['from_name']}  →  {info['to_name']}")
+        db = QPushButton(f" {info['from_name']} → {info['to_name']}")
         db.setObjectName("direction")
         db.setCursor(Qt.PointingHandCursor)
         db.setToolTip(s["switch"])
@@ -185,15 +186,18 @@ class MainWindow(QMainWindow):
         self.tab = t
         for k, b in self.tab_btns.items():
             b.setChecked(k == t)
-            b.setIcon(art.icon({"learn": "learn", "practice": "practice", "words": "words", "talk": "talk"}[k],
-                               theme.BLUE if k == t else theme.MUTED, 20))
+            b.setIcon(art.icon(TAB_ICONS[k], theme.BLUE if k == t else theme.MUTED, 20))
         old = self.tab_pages.pop(t, None)
         if old is not None:
             self.pages.removeWidget(old)
             old.hide()
             old.deleteLater()
-        cls = {"learn": LearnPage, "practice": PracticePage, "words": WordsPage, "talk": TalkPage}[t]
-        pg = cls(self)
+        if t == "today":
+            pg = TodayPage(self)
+        elif t == "wordbank":
+            pg = WordsPage(self)
+        else:
+            pg = SkillPage(self, t)
         self.tab_pages[t] = pg
         self.pages.addWidget(pg)
         self.pages.setCurrentWidget(pg)
@@ -201,28 +205,51 @@ class MainWindow(QMainWindow):
 
     # -- lessons ------------------------------------------------------------------------------
     def open_item(self, item_id: str):
-        items = path_items(self.direction)
-        idx = next(i for i, it in enumerate(items) if it["id"] == item_id)
-        it = items[idx]
-        nxt = items[idx + 1]["id"] if idx + 1 < len(items) else None
-        if it["kind"] == "lesson":
-            cards = lessons.lesson_cards(self.direction, it["lesson"], random.Random())
-        else:
-            cards = lessons.talk_cards(it["talk"])
-        self.player.start(item_id, it["kicker"], it["title"], cards, nxt)
+        lid, skill, i, lesson = content.find_lesson(self.direction, item_id)
+        total = len(content.SKILLS[self.direction][skill])
+        kicker = f"{self.s[skill]}  ·  {self.s['level_of'].format(n=i + 1, t=total)}"
+        cards = lessons.cards_for(self.direction, lesson, random.Random())
+        self.player.start(item_id, kicker, lesson["title"], cards, "auto")
         self.pages.setCurrentWidget(self.player)
+
+    def start_next(self):
+        """The Start button on Today: whatever the next step is."""
+        nu = adaptive.next_up(self.direction, self.progress)
+        if nu["kind"] == "lesson":
+            self.open_item(nu["lid"])
+        elif nu["kind"] == "review":
+            self.open_practice("again")
+        else:
+            self.open_practice("mixed")
 
     def open_practice(self, kind: str):
         cards = lessons.practice_cards(self.direction, kind, self.progress, random.Random())
         if not cards:
             return
-        title = {"ear": self.s["ear"], "mixed": self.s["mixed"], "saved": self.s["saved"], "again": self.s["again"]}[kind]
-        self.player.start(f"practice:{kind}", self.s["practice"], title, cards, None)
+        title = {"ear": self.s["ear"], "mixed": self.s["mixed"], "saved": self.s["saved"],
+                 "again": self.s["review_title"]}[kind]
+        self.player.start(f"practice:{kind}", self.s["today"], title, cards, "auto")
+        self.pages.setCurrentWidget(self.player)
+
+    def open_check(self, skill: str):
+        cards = lessons.check_cards(self.direction, skill, random.Random())
+        self.player.start(f"check:{skill}", self.s[skill], self.s["check_title"], cards, None)
         self.pages.setCurrentWidget(self.player)
 
     def on_finished(self, item_id: str, right: int, total: int):
         if item_id.startswith("practice"):
             self.progress.practised_today()
+        elif item_id.startswith("check:"):
+            skipped = 0
+            for idx, c in enumerate(self.player.cards):
+                if c.get("check") and self.player.answers.get(idx) == c["answer"]:
+                    if not self.progress.is_done(c["lid"]):
+                        self.progress.mark_tested(c["lid"])
+                        skipped += 1
+                else:
+                    break           # stop at the first miss: everything after it is still to learn
+            self.progress.practised_today()
+            self.player.done_note = self.s["check_done"].format(n=skipped)
         else:
             self.progress.mark_done(item_id, right, total)
         self._paint_streak()
@@ -237,7 +264,7 @@ class MainWindow(QMainWindow):
         if self.shell is None or self.root.currentWidget() is not self.shell:
             return
         self.close_guide()
-        self.show_tab(self.tab if self.pages.currentWidget() is not self.player else "learn")
+        self.show_tab(self.tab if self.pages.currentWidget() is not self.player else "today")
         self.guide = GuideOverlay(self, content.GUIDE[self.ui_lang])
         self.guide.show()
 

@@ -1,8 +1,8 @@
-"""Computer voice (Windows' built-in speech) and the Record yourself button's recorder.
+"""Voices and the Record yourself button's recorder.
 
-English words are spoken by the PC's English voice. There is no Shona voice on Windows, so Shona is
-read slowly by the English voice with its vowels respelt, as a rough guide only. Real recordings of a
-Shona speaker can replace it later.
+Every word, phrase and conversation line in the course is read out from a recording that ships with the app
+(assets/voices, made when the app is built by tools/make_voices.py: a natural British English voice and a
+Shona voice). Anything without a recording falls back to Windows' own voice, with Shona respelt as a rough guide.
 """
 from __future__ import annotations
 
@@ -11,6 +11,8 @@ import tempfile
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QTimer, QUrl, Signal
+
+from .voicekey import voice_key
 
 try:
     from PySide6.QtTextToSpeech import QTextToSpeech
@@ -36,9 +38,24 @@ def shona_for_voice(text: str) -> str:
     return re.sub(r"\s*·\s*", " ", text)
 
 
+def voices_dir() -> Path:
+    from .paths import asset
+    return asset("voices")
+
+
+def recording(language: str, text: str) -> Path | None:
+    f = voices_dir() / language / f"{voice_key(language, text)}.wav"
+    return f if f.exists() else None
+
+
 class Voice(QObject):
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.player = None
+        if QMediaRecorder is not None:
+            self.player = QMediaPlayer(self)
+            self.out = QAudioOutput(self)
+            self.player.setAudioOutput(self.out)
         self.tts = None
         if QTextToSpeech is not None:
             try:
@@ -59,6 +76,14 @@ class Voice(QObject):
 
     def say(self, text: str, language: str) -> bool:
         """Speak text. language is "en" or "sn". Returns False when there's no voice on this PC."""
+        rec = recording(language, text)
+        if rec is not None and self.player is not None:
+            if self.tts is not None:
+                self.tts.stop()
+            self.player.stop()
+            self.player.setSource(QUrl.fromLocalFile(str(rec)))
+            self.player.play()
+            return True
         if not self.available():
             return False
         self.tts.stop()

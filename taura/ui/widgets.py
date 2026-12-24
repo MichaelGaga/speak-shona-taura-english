@@ -116,26 +116,31 @@ class StepDot(QWidget):
 
 
 class WeekDots(QWidget):
-    def __init__(self, week):
+    def __init__(self, week, small: bool = False):
         super().__init__()
         g = QGridLayout(self)
         g.setContentsMargins(0, 0, 0, 0)
-        g.setHorizontalSpacing(6)
+        g.setHorizontalSpacing(4 if small else 6)
+        g.setVerticalSpacing(2)
+        size = 24 if small else 36
         for i, (day, done, today) in enumerate(week):
             d = label(day, "small")
             d.setAlignment(Qt.AlignCenter)
             if today:
                 d.setStyleSheet(f"color: {theme.BLUE}; font-weight: 700;")
             dot = QLabel()
-            dot.setFixedSize(36, 36)
+            dot.setFixedSize(size, size)
+            r = size // 2
             if done:
-                dot.setStyleSheet(f"background: {theme.BLUE}; border-radius: 18px;")
-                dot.setPixmap(art.icon_pixmap("check", "white", 20))
+                dot.setStyleSheet(f"background: {theme.BLUE}; border-radius: {r}px;")
+                dot.setPixmap(art.icon_pixmap("check", "white", int(size * 0.55)))
                 dot.setAlignment(Qt.AlignCenter)
             elif today:
-                dot.setStyleSheet(f"background: {theme.BG}; border: 2px solid {theme.BLUE}; border-radius: 18px;")
+                dot.setStyleSheet(f"background: {theme.CARD}; border: 2px solid {theme.BLUE}; border-radius: {r}px;")
             else:
-                dot.setStyleSheet(f"background: {theme.BG}; border-radius: 18px;")
+                dot.setStyleSheet(f"background: {theme.BORDER if small else theme.BG}; border-radius: {r}px;")
+            if small:
+                d.setStyleSheet(d.styleSheet() + "font-size: 11px;")
             g.addWidget(d, 0, i, Qt.AlignCenter)
             g.addWidget(dot, 1, i, Qt.AlignCenter)
 

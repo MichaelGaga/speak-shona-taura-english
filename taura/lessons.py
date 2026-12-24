@@ -86,9 +86,32 @@ def talk_cards(talk: dict) -> list[dict]:
              "options": list(s[3]), "answer": s[4], "key": None} for s in talk["steps"]]
 
 
-def talk_id(i: int) -> str:
-    return f"t{i + 1}"
+def cards_for(direction: str, lesson: dict, rng: random.Random | None = None) -> list[dict]:
+    """The cards for any lesson: a conversation, or teaching cards followed by questions."""
+    if lesson.get("talk"):
+        return talk_cards(lesson["talk"])
+    return lesson_cards(direction, lesson, rng)
 
 
-def path_total(direction: str) -> int:
-    return content.total_lessons(direction) + len(content.COURSES[direction]["talks"])
+def check_cards(direction: str, skill: str, rng: random.Random | None = None) -> list[dict]:
+    """Quick check: one question per lesson in the skill (up to 8), each tagged with its lesson id."""
+    rng = rng or random.Random()
+    bank = content.word_bank(direction)
+    out = []
+    for i, lesson in enumerate(content.SKILLS[direction][skill][:8]):
+        lid = content.lesson_id(skill, i)
+        if lesson.get("talk"):
+            c = talk_cards(lesson["talk"])[0]
+        else:
+            words = _words_of(lesson)
+            if words:
+                c = pick_card(rng.choice(words), "what_means", bank, rng, near=words)
+            else:
+                qs = [x for x in lesson_cards(direction, lesson, rng) if x["kind"] == "pick"]
+                if not qs:
+                    continue
+                c = qs[0]
+        c["lid"] = lid
+        c["check"] = True
+        out.append(c)
+    return out

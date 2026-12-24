@@ -53,7 +53,6 @@ def selftest(out: Path) -> int:
     from . import content, lessons
     from .progress import Progress
     from .ui.main import MainWindow
-    from .ui.pages import path_items
 
     result = {"code": 1}
 
@@ -86,18 +85,22 @@ def selftest(out: Path) -> int:
                 win.on_pick(d)
                 app.processEvents()
                 assert win.guide is not None, "guide did not open on first use"
-                for step in range(len(content.GUIDE[win.ui_lang])):
-                    if step in (0, 4):
+                steps = len(content.GUIDE[win.ui_lang])
+                for step in range(steps):
+                    if step in (0, steps - 1):
                         n += 1
                         shot(win, f"{n:02d}-{tag}-guide-{step + 1}")
                     win.guide.go(1)
                 win.close_guide()
                 n += 1
-                shot(win, f"{n:02d}-{tag}-learn")
-                # a whole lesson, answering every question right
-                items = path_items(d)
-                win.open_item(items[0]["id"])
-                kinds_seen = set()
+                shot(win, f"{n:02d}-{tag}-today")
+                today = win.tab_pages["today"]
+                assert today.next_up["why"] == "why_start", "first next step is not the start"
+                # Start on Today: a whole lesson, one wrong answer that must come back at the end
+                win.start_next()
+                first_id = win.player.item_id
+                kinds_seen, wrong_done = set(), False
+                start_len = len(win.player.cards)
                 while win.player.i < len(win.player.cards):
                     c = win.player.cards[win.player.i]
                     if c["kind"] not in kinds_seen:
@@ -105,57 +108,82 @@ def selftest(out: Path) -> int:
                         n += 1
                         shot(win, f"{n:02d}-{tag}-lesson-{c['kind']}")
                     if c["kind"] in ("pick", "talk"):
-                        wrong = (c["answer"] + 1) % len(c["options"])
-                        if "wrong" not in kinds_seen and c["kind"] == "pick" and not c.get("sound"):
-                            kinds_seen.add("wrong")
-                            win.player.choose(wrong)
+                        if not wrong_done and c["kind"] == "pick":
+                            wrong_done = True
+                            win.player.choose((c["answer"] + 1) % len(c["options"]))
                             n += 1
                             shot(win, f"{n:02d}-{tag}-lesson-wrong-answer")
                         else:
                             win.player.choose(c["answer"])
+                            if c.get("again") and "again" not in kinds_seen:
+                                kinds_seen.add("again")
+                                n += 1
+                                shot(win, f"{n:02d}-{tag}-lesson-asked-again")
                     win.player.forward()
+                assert len(win.player.cards) == start_len + 1, "missed question did not come back"
                 n += 1
                 shot(win, f"{n:02d}-{tag}-lesson-done")
-                assert win.progress.is_done(items[0]["id"]), "lesson was not saved as done"
-                if "wrong" in kinds_seen:
-                    assert win.progress.side()["mistakes"], "wrong answer was not kept for Try again"
-                log.append(f"{d}: lesson '{items[0]['title']}' finished and saved")
-                # every lesson and conversation opens
-                for it in items:
-                    win.open_item(it["id"])
-                    assert win.player.cards, f"{it['id']} has no cards"
-                log.append(f"{d}: all {len(items)} lessons and conversations open")
+                assert win.progress.is_done(first_id), "lesson was not saved as done"
+                log.append(f"{d}: first lesson finished, missed question asked again, saved")
+                # every lesson in every skill opens
+                for lid, _skill, _i, _lesson in content.all_lessons(d):
+                    win.open_item(lid)
+                    assert win.player.cards, f"{lid} has no cards"
+                log.append(f"{d}: all {content.total_lessons(d)} lessons open")
+                # Today now picks another skill
+                win.show_tab("today")
+                nu = win.tab_pages["today"].next_up
+                assert nu["kind"] == "lesson" and nu["skill"] != "sounds", f"next step did not move on: {nu}"
+                n += 1
+                shot(win, f"{n:02d}-{tag}-today-after")
+                log.append(f"{d}: Today moved on to {nu['skill']}")
+                # each skill page, and the quick check on Grammar skipping what's known
+                for skill in content.SKILL_KEYS:
+                    win.show_tab(skill)
+                    n += 1
+                    shot(win, f"{n:02d}-{tag}-{skill}")
+                win.show_tab("grammar")
+                win.open_check("grammar")
+                n += 1
+                shot(win, f"{n:02d}-{tag}-quick-check")
+                for k in range(len(win.player.cards)):
+                    c = win.player.cards[win.player.i]
+                    win.player.choose(c["answer"] if k < 3 else (c["answer"] + 1) % len(c["options"]))
+                    win.player.forward()
+                n += 1
+                shot(win, f"{n:02d}-{tag}-quick-check-done")
+                assert all(win.progress.is_done(content.lesson_id("grammar", i)) for i in range(3)), "check did not skip"
+                assert not win.progress.is_done(content.lesson_id("grammar", 3)), "check skipped too far"
+                log.append(f"{d}: quick check skipped the 3 known Grammar lessons and stopped at the first miss")
                 # a conversation
-                talk_id = lessons.talk_id(0)
-                win.open_item(talk_id)
+                talk = next(lid for lid, sk, _i, ls in content.all_lessons(d) if ls.get("talk"))
+                win.open_item(talk)
                 n += 1
                 shot(win, f"{n:02d}-{tag}-conversation")
-                win.player.choose(win.player.cards[0]["answer"])
-                n += 1
-                shot(win, f"{n:02d}-{tag}-conversation-answered")
                 win.player._close()
-                for t in ("practice", "words", "talk"):
-                    win.show_tab(t)
-                    n += 1
-                    shot(win, f"{n:02d}-{tag}-{t}")
-                wp = win.tab_pages["words"]
+                # word bank, saved words, review
+                win.show_tab("wordbank")
+                wp = win.tab_pages["wordbank"]
                 bank = content.word_bank(d)
+                n += 1
+                shot(win, f"{n:02d}-{tag}-wordbank")
                 wp.search.setText(bank[0]["meaning"][:4])
                 assert wp.shown >= 1, "word bank search found nothing"
-                n += 1
-                shot(win, f"{n:02d}-{tag}-words-search")
                 win.progress.toggle_saved(bank[0]["word"])
-                for kind in ("ear", "mixed", "saved", "again"):
-                    win.show_tab("practice")
+                for kind in ("saved", "again", "mixed", "ear"):
                     win.open_practice(kind)
                     assert win.player.cards, f"practice {kind} gave no questions"
-                    if kind == "ear":
-                        n += 1
-                        shot(win, f"{n:02d}-{tag}-practice-ear")
-                log.append(f"{d}: tabs, search, saved words and all four practice sets work")
-                win.show_tab("learn")
-                n += 1
-                shot(win, f"{n:02d}-{tag}-learn-after")
+                log.append(f"{d}: word bank search, saved words and reviews work")
+                # voices: every line in the course has a recording, when the recordings were built
+                from .speech import recording, voices_dir
+                if voices_dir().exists():
+                    lines = content.voice_lines(d)
+                    missing = [t for lang, t in lines if recording(lang, t) is None]
+                    assert not missing, f"{len(missing)} lines have no recording, e.g. {missing[:3]}"
+                    log.append(f"{d}: all {len(lines)} lines have a voice recording")
+                else:
+                    log.append(f"{d}: no voice recordings in this build (Windows voice only)")
+                win.show_tab("today")
                 if d == "sn2en":
                     win.show_picker()
                     app.processEvents()

@@ -18,6 +18,19 @@ from __future__ import annotations
 # ---------------------------------------------------------------------------------------------
 STRINGS = {
     "en": {
+        "today": "Today", "sounds": "Sounds", "vocab": "Words", "grammar": "Grammar", "speaking": "Speaking",
+        "sounds_sub": "Phonics: how each letter and sound is said", "vocab_sub": "Everyday words, by topic",
+        "grammar_sub": "Word types, word parts and tenses", "speaking_sub": "Useful phrases and real conversations",
+        "next_up": "Next up", "why_start": "A good place to start", "why_new": "Next new lesson in {skill}",
+        "why_behind": "{skill} is behind your other skills", "why_weak": "You missed {n} in {skill} last time",
+        "why_review": "{n} words you missed are waiting", "review_title": "Review the words you missed",
+        "all_done": "You've finished every lesson. Reviews keep it fresh.", "level_of": "Level {n} of {t}",
+        "your_skills": "Your skills", "check_title": "Quick check",
+        "check_sub": "Already know some of this? Answer a few questions and skip the lessons you know.",
+        "check_btn": "Take the quick check", "check_done": "You skipped {n} lessons you already know.",
+        "start": "Start", "open": "Open", "do_again": "Do again", "score": "{r} of {t} right",
+        "streak_days": "{n} day streak", "repeat_note": "Let's try this one again.",
+        "word_count": "{n} words", "talk_count": "{n} of {t} done",
         "learn": "Learn", "practice": "Practice", "words": "Word bank", "talk": "Conversations",
         "unit": "Unit", "lesson": "Lesson", "start_lesson": "Start lesson", "continue": "Continue",
         "back": "Back", "close": "Close", "min": "min", "learning_path": "Learning path",
@@ -30,7 +43,7 @@ STRINGS = {
         "no_mic": "No microphone found", "what_means": "What does this mean?", "how_say": "How do you say this?",
         "listen_pick": "Listen. Which one did you hear?", "right": "That's right!", "wrong": "Not quite. The answer is {a}.",
         "lesson_done": "Lesson done", "lesson_done_sub": "You got {r} of {t} right.", "next_lesson": "Next lesson",
-        "back_to_path": "Back to the path", "practice_sub": "Pick a short exercise. Each finished set counts towards your streak.",
+        "back_to_path": "Done", "practice_sub": "Pick a short exercise. Each finished set counts towards your streak.",
         "ear": "Ear training", "ear_sub": "Listen to five sounds and pick each one.", "ear_btn": "Start listening",
         "mixed": "Mixed review", "mixed_sub": "Test yourself on five words from the course.", "mixed_btn": "Start review",
         "saved": "Saved words", "saved_sub": "Bookmark words in the word bank to build your own set.",
@@ -48,6 +61,19 @@ STRINGS = {
         "save": "Save", "saved_word": "Saved",
     },
     "sn": {
+        "today": "Nhasi", "sounds": "Manzwi", "vocab": "Mazwi", "grammar": "Girama", "speaking": "Kutaura",
+        "sounds_sub": "Mataurirwo emavara nemanzwi", "vocab_sub": "Mazwi emazuva ese, nemisoro",
+        "grammar_sub": "Mhando dzemazwi, zvikamu zvemazwi nenguva", "speaking_sub": "Mitsara inobatsira nehurukuro chaidzo",
+        "next_up": "Chinotevera", "why_start": "Panzvimbo yakanaka yekutangira", "why_new": "Chidzidzo chitsva mu{skill}",
+        "why_behind": "{skill} iri shure kwezvimwe", "why_weak": "Wakakanganisa {n} mu{skill} kekupedzisira",
+        "why_review": "Mazwi {n} awakakanganisa akakumirira", "review_title": "Dzokorora mazwi awakakanganisa",
+        "all_done": "Wapedza zvidzidzo zvese. Dzokorora kuti urangarire.", "level_of": "Danho {n} pa{t}",
+        "your_skills": "Unyanzvi hwako", "check_title": "Kuedzwa kupfupi",
+        "check_sub": "Unotoziva zvimwe? Pindura mibvunzo mishoma, usvetuke zvidzidzo zvaunoziva.",
+        "check_btn": "Tanga kuedzwa", "check_done": "Wasvetuka zvidzidzo {n} zvaunotoziva.",
+        "start": "Tanga", "open": "Vhura", "do_again": "Itazve", "score": "{r} pa{t} zvakarurama",
+        "streak_days": "Mazuva {n} akatevedzana", "repeat_note": "Ngatiedzei izvi zvakare.",
+        "word_count": "Mazwi {n}", "talk_count": "{n} pa{t} zvapera",
         "learn": "Dzidza", "practice": "Dzidzira", "words": "Duramazwi", "talk": "Hurukuro",
         "unit": "Chikamu", "lesson": "Chidzidzo", "start_lesson": "Tanga chidzidzo", "continue": "Enderera",
         "back": "Dzokera", "close": "Vhara", "min": "min", "learning_path": "Nzira yekudzidza",
@@ -60,7 +86,7 @@ STRINGS = {
         "no_mic": "Hapana maikorofoni", "what_means": "Izwi iri rinorevei?", "how_say": "Unozvitaura sei muChiRungu?",
         "listen_pick": "Teerera. Wanzwa ripi?", "right": "Ndizvo!", "wrong": "Kwete. Mhinduro ndeyekuti {a}.",
         "lesson_done": "Wapedza chidzidzo", "lesson_done_sub": "Wawana {r} pa{t}.", "next_lesson": "Chidzidzo chinotevera",
-        "back_to_path": "Dzokera kunzira", "practice_sub": "Sarudza chekudzidzira. Chimwe nechimwe chaunopedza chinoverengwa.",
+        "back_to_path": "Zvaita", "practice_sub": "Sarudza chekudzidzira. Chimwe nechimwe chaunopedza chinoverengwa.",
         "ear": "Kudzidzisa nzeve", "ear_sub": "Teerera manzwi mashanu uye usarudze rimwe nerimwe.", "ear_btn": "Tanga kuteerera",
         "mixed": "Dzokorora", "mixed_sub": "Zviedze nemazwi mashanu ekosi.", "mixed_btn": "Tanga kudzokorora",
         "saved": "Mazwi akachengetwa", "saved_sub": "Chengeta mazwi muDuramazwi kuti uve neako.",
@@ -107,17 +133,15 @@ PICK_QUESTION = "Unotaura mutauro upi?  ·  Which language do you speak?"
 # Pop-up guide, shown the first time and from the Show guide button.
 GUIDE = {
     "en": [
-        ("tab_learn", "Start here", "Your lessons, in order. Tap a lesson to open it."),
-        ("tab_practice", "Practise", "Short exercises. Finishing one keeps your streak going."),
-        ("tab_words", "Word bank", "Every word from the course. Search in Shona or English and save the ones you want."),
-        ("tab_talk", "Conversations", "Play one side of a real conversation."),
+        ("tab_today", "Start here every day", "Today shows one next step, picked for you. Press Start and go."),
+        ("tab_sounds", "Four skills", "Sounds, Words, Grammar and Speaking each have their own levels. Open one any time."),
+        ("tab_wordbank", "Word bank", "Every word you've met. Search in Shona or English and save the ones you want."),
         ("direction", "Switch any time", "Coming from Shona instead? Change direction here. Your progress is kept."),
     ],
     "sn": [
-        ("tab_learn", "Tanga pano", "Zvidzidzo zvako, zvakatevedzana. Baya chidzidzo kuti uchivhure."),
-        ("tab_practice", "Dzidzira", "Zvidzidzo zvipfupi. Kupedza chimwe kunochengeta streak yako."),
-        ("tab_words", "Duramazwi", "Mazwi ese ekosi. Tsvaga muchiShona kana muChiRungu, uchengete aunoda."),
-        ("tab_talk", "Hurukuro", "Taura rutivi rumwe rwehurukuro chaiyo."),
+        ("tab_today", "Tanga pano zuva rega rega", "Nhasi inoratidza chinhu chimwe chinotevera, chakusarudzirwa. Dzvanya Tanga."),
+        ("tab_sounds", "Unyanzvi huna", "Manzwi, Mazwi, Girama naKutaura zvine madanho azvo. Vhura chero chimwe."),
+        ("tab_wordbank", "Duramazwi", "Mazwi ese awasangana nawo. Tsvaga muchiShona kana muChiRungu, uchengete aunoda."),
         ("direction", "Chinja chero nguva", "Unotaura ChiRungu here? Chinja pano. Zvawadzidza zvinochengetwa."),
     ],
 }
@@ -467,9 +491,56 @@ EN2SN_TALKS = [
     ]},
 ]
 
+SN2EN_VOCAB = [
+    _lesson("Mhuri nevanhu: family", _words(
+        ("mother", "amai", "MUH-ther. The th buzzes."),
+        ("father", "baba", "FAH-ther."),
+        ("child", "mwana", "One child, two children."),
+        ("friend", "shamwari", "The i is silent: frend."),
+        ("grandmother", "ambuya", "grand-MUH-ther, often just granny."),
+    )),
+    _lesson("Chikafu: food and drink", _words(
+        ("bread", "chingwa", "The ea sounds like e in bed: bred."),
+        ("milk", "mukaka", "One short sound: milk."),
+        ("meat", "nyama", "The ea sounds like ee: meet."),
+        ("water", "mvura", "Round your lips for w."),
+        ("rice", "mupunga", "Tongue free for r: rice."),
+    )),
+    _lesson("Nzvimbo: places", _words(
+        ("home", "kumba", "I am at home: ndiri kumba."),
+        ("school", "chikoro", "The ch sounds like k: skool."),
+        ("shop", "chitoro", "Short o: shop."),
+        ("market", "musika", "MAR-ket."),
+        ("church", "chechi", "ch at both ends: church."),
+    )),
+] + [SN2EN_UNITS[4]["lessons"][3]]          # today, tomorrow, yesterday, evening
+
+SKILL_KEYS = ("sounds", "vocab", "grammar", "speaking")
+SKILL_ICONS = {"sounds": "sound", "vocab": "book", "grammar": "blocks", "speaking": "chat"}
+
+
+def _talk_lesson(t):
+    return {"title": t["title"], "mins": 3, "talk": t, "cards": []}
+
+
+SKILLS = {
+    "sn2en": {
+        "sounds": SN2EN_UNITS[0]["lessons"] + SN2EN_UNITS[1]["lessons"],
+        "vocab": SN2EN_VOCAB,
+        "grammar": SN2EN_UNITS[2]["lessons"] + SN2EN_UNITS[3]["lessons"],
+        "speaking": SN2EN_UNITS[4]["lessons"][:3] + [_talk_lesson(t) for t in SN2EN_TALKS],
+    },
+    "en2sn": {
+        "sounds": EN2SN_UNITS[0]["lessons"],
+        "vocab": EN2SN_UNITS[1]["lessons"],
+        "grammar": EN2SN_UNITS[2]["lessons"] + EN2SN_UNITS[3]["lessons"],
+        "speaking": EN2SN_UNITS[4]["lessons"] + [_talk_lesson(t) for t in EN2SN_TALKS],
+    },
+}
+
 COURSES = {
-    "sn2en": {"units": SN2EN_UNITS, "talks": SN2EN_TALKS},
-    "en2sn": {"units": EN2SN_UNITS, "talks": EN2SN_TALKS},
+    "sn2en": {"talks": SN2EN_TALKS},
+    "en2sn": {"talks": EN2SN_TALKS},
 }
 
 
@@ -477,21 +548,28 @@ def strings(direction: str) -> dict:
     return STRINGS[DIRECTIONS[direction]["ui"]]
 
 
-def lesson_id(unit_i: int, lesson_i: int) -> str:
-    return f"u{unit_i + 1}l{lesson_i + 1}"
+def lesson_id(skill: str, i: int) -> str:
+    return f"{skill}{i + 1}"
 
 
 def all_lessons(direction: str):
-    """(lesson_id, unit_index, lesson_index, unit, lesson) in course order."""
-    for ui, unit in enumerate(COURSES[direction]["units"]):
-        for li, lesson in enumerate(unit["lessons"]):
-            yield lesson_id(ui, li), ui, li, unit, lesson
+    """(lesson_id, skill, index, lesson) in order, skill by skill."""
+    for skill in SKILL_KEYS:
+        for i, lesson in enumerate(SKILLS[direction][skill]):
+            yield lesson_id(skill, i), skill, i, lesson
+
+
+def find_lesson(direction: str, lid: str):
+    for x in all_lessons(direction):
+        if x[0] == lid:
+            return x
+    raise KeyError(lid)
 
 
 def word_bank(direction: str) -> list[dict]:
     """Every word and phrase taught in this direction, once each, sorted."""
     seen, out = set(), []
-    for lid, _ui, _li, _unit, lesson in all_lessons(direction):
+    for lid, skill, _i, lesson in all_lessons(direction):
         for card in lesson["cards"]:
             if card[0] != "word":
                 continue
@@ -500,14 +578,34 @@ def word_bank(direction: str) -> list[dict]:
             if key in seen:
                 continue
             seen.add(key)
-            out.append({"word": word, "meaning": meaning, "tip": tip, "lesson": lid})
-    out.sort(key=lambda w: w["word"].lower().strip("¿"))
+            out.append({"word": word, "meaning": meaning, "tip": tip, "lesson": lid, "skill": skill})
+    out.sort(key=lambda w: w["word"].lower())
     return out
 
 
-def sound_cards(direction: str) -> list[tuple]:
-    return [c for _id, _u, _l, _unit, lesson in all_lessons(direction) for c in lesson["cards"] if c[0] == "sound"]
-
-
 def total_lessons(direction: str) -> int:
-    return sum(len(u["lessons"]) for u in COURSES[direction]["units"])
+    return sum(len(SKILLS[direction][k]) for k in SKILL_KEYS)
+
+
+def voice_lines(direction: str) -> list[tuple[str, str]]:
+    """(language, text) for everything Taura can read out in this direction."""
+    tgt, ui = DIRECTIONS[direction]["target"], DIRECTIONS[direction]["ui"]
+    out = []
+    for _lid, _skill, _i, lesson in all_lessons(direction):
+        for c in lesson["cards"]:
+            if c[0] == "sound":
+                out.append((tgt, sound_text(direction, c)))
+            else:
+                out += [(tgt, c[1]), (ui, c[2])]
+        t = lesson.get("talk")
+        if t:
+            for line, meaning, _prompt, options, _a in t["steps"]:
+                out += [(tgt, line), (ui, meaning)] + [(tgt, o) for o in options]
+    return list(dict.fromkeys(out))
+
+
+def sound_text(direction: str, card) -> str:
+    """What is read out for a sound card: the sound itself for Shona, an example word for English."""
+    if DIRECTIONS[direction]["target"] == "sn":
+        return card[1]
+    return card[2].split(",")[0].strip()
