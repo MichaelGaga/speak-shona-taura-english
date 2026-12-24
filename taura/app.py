@@ -180,7 +180,17 @@ def selftest(out: Path) -> int:
                     lines = content.voice_lines(d)
                     missing = [t for lang, t in lines if recording(lang, t) is None]
                     assert not missing, f"{len(missing)} lines have no recording, e.g. {missing[:3]}"
-                    log.append(f"{d}: all {len(lines)} lines have a voice recording")
+                    import array
+                    import wave
+                    bad = []
+                    for lang, t in lines:      # each recording is a real sound: not silent, not cut off, not endless
+                        with wave.open(str(recording(lang, t))) as wf:
+                            secs = wf.getnframes() / wf.getframerate()
+                            pcm = array.array("h", wf.readframes(wf.getnframes()))
+                        if not (0.25 <= secs <= 12) or max((abs(x) for x in pcm), default=0) < 1500:
+                            bad.append((lang, t, round(secs, 2)))
+                    assert not bad, f"{len(bad)} recordings look wrong, e.g. {bad[:3]}"
+                    log.append(f"{d}: all {len(lines)} lines have a voice recording that sounds")
                 else:
                     log.append(f"{d}: no voice recordings in this build (Windows voice only)")
                 win.show_tab("today")
