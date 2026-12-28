@@ -155,6 +155,45 @@ def selftest(out: Path) -> int:
                 assert all(win.progress.is_done(content.lesson_id("grammar", i)) for i in range(3)), "check did not skip"
                 assert not win.progress.is_done(content.lesson_id("grammar", 3)), "check skipped too far"
                 log.append(f"{d}: quick check skipped the 3 known Grammar lessons and stopped at the first miss")
+                # a grammar level: the rule, your turn on new words, build it (one wrong of each comes back)
+                win.open_item("grammar7")
+                kinds_seen, start_len = set(), len(win.player.cards)
+                wrong = {"turn": False, "build": False}
+                assert win.player.cards[0]["kind"] == "rule", "grammar level does not open with its rule"
+                while win.player.i < len(win.player.cards):
+                    c = win.player.cards[win.player.i]
+                    if c["kind"] not in kinds_seen:
+                        kinds_seen.add(c["kind"])
+                        n += 1
+                        shot(win, f"{n:02d}-{tag}-grammar-{c['kind']}")
+                    if c["kind"] in ("pick", "turn"):
+                        if c["kind"] == "turn" and not wrong["turn"]:
+                            wrong["turn"] = True
+                            win.player.choose((c["answer"] + 1) % len(c["options"]))
+                            n += 1
+                            shot(win, f"{n:02d}-{tag}-grammar-turn-wrong")
+                        else:
+                            win.player.choose(c["answer"])
+                    elif c["kind"] == "build":
+                        order = [c["pieces"].index(p) for p in c["answer"]]
+                        if not wrong["build"]:
+                            wrong["build"] = True
+                            order = list(reversed(order))
+                        else:
+                            win.player.tap_piece(order[0])
+                            win.player.undo_piece()
+                        for k in order:
+                            win.player.tap_piece(k)
+                        n += 1
+                        shot(win, f"{n:02d}-{tag}-grammar-build-{'right' if win.player.answers[win.player.i]['ok'] else 'wrong'}")
+                    win.player.forward()
+                assert {"rule", "turn", "build"} <= kinds_seen, f"grammar cards missing: {kinds_seen}"
+                assert len(win.player.cards) == start_len + 2, "missed turn and build did not come back"
+                assert win.progress.is_done("grammar7"), "grammar level not saved"
+                log.append(f"{d}: grammar level opens with its rule; your turn and build it work, misses come back")
+                for gi in range(len(content.SKILLS[d]["grammar"])):
+                    cs = lessons.cards_for(d, content.SKILLS[d]["grammar"][gi])
+                    assert cs[0]["kind"] == "rule" and any(x["kind"] == "build" for x in cs), f"grammar{gi + 1} lacks rule"
                 # a conversation
                 talk = next(lid for lid, sk, _i, ls in content.all_lessons(d) if ls.get("talk"))
                 win.open_item(talk)
@@ -174,6 +213,85 @@ def selftest(out: Path) -> int:
                     win.open_practice(kind)
                     assert win.player.cards, f"practice {kind} gave no questions"
                 log.append(f"{d}: word bank search, saved words and reviews work")
+                # flashcards: add, fix, delete, study, quiz, and own words in the Word bank
+                win.show_tab("flash")
+                fp = win.tab_pages["flash"]
+                before = len(win.progress.flash_cards())
+                n += 1
+                shot(win, f"{n:02d}-{tag}-flashcards-empty" if not before else f"{n:02d}-{tag}-flashcards")
+                fp.submit()
+                assert len(win.progress.flash_cards()) == before, "empty card was added"
+                new = [("sadza", "thick maize porridge", "Eaten with relish, usavi", True),
+                       ("usavi", "relish (meat or vegetables)", "", True),
+                       ("mbuya", "grandmother", "", False), ("kudya", "to eat", "", True)]
+                for sn, en, note, bk in new:
+                    fp.fields["sn"].setText(f"{sn}{'' if d == 'sn2en' else ' '}")
+                    fp.fields["en"].setText(en)
+                    fp.fields["note"].setText(note)
+                    fp.bank_box.setChecked(bk)
+                    fp.submit()
+                fp = win.tab_pages["flash"]
+                assert len(win.progress.flash_cards()) == before + 4, "cards were not added"
+                mine = win.progress.flash_cards()[-1]
+                fp.edit(mine["id"])
+                fp.fields["en"].setText("to eat (food)")
+                fp.submit()
+                assert win.progress.flash(mine["id"])["en"] == "to eat (food)", "edit did not save"
+                fp.delete(mine["id"], ask=False)
+                assert win.progress.flash(mine["id"]) is None, "delete did not work"
+                fp.fields["sn"].setText("ma")
+                n += 1
+                shot(win, f"{n:02d}-{tag}-flashcards")
+                fp.cancel_edit()
+                due = len(win.progress.flash_due())
+                win.open_flash_study()
+                assert len(win.player.cards) == due, "study did not take the due cards"
+                first = True
+                while win.player.i < len(win.player.cards):
+                    if first:
+                        n += 1
+                        shot(win, f"{n:02d}-{tag}-flash-study-front")
+                        win.player.reveal()
+                        n += 1
+                        shot(win, f"{n:02d}-{tag}-flash-study-answer")
+                    win.player.grade("again" if first else "got")
+                    first = False
+                n += 1
+                shot(win, f"{n:02d}-{tag}-flash-study-done")
+                assert len(win.progress.flash_due()) == 0, "graded cards are still due"
+                st = [Progress.flash_status(c) for c in win.progress.flash_cards()]
+                assert "learning" in st, f"no card is learning: {st}"
+                win.open_flash_quiz()
+                kinds_seen, missed = set(), False
+                while win.player.i < len(win.player.cards):
+                    c = win.player.cards[win.player.i]
+                    if c["kind"] == "type":
+                        if not missed:
+                            missed = True
+                            win.player.type_answer("zzz")
+                            n += 1
+                            shot(win, f"{n:02d}-{tag}-flash-quiz-type-wrong")
+                        else:
+                            win.player.type_answer(c["answer"].upper() + " ")
+                            assert win.player.answers[win.player.i]["ok"], "typed answer not accepted"
+                    else:
+                        win.player.choose(c["answer"])
+                    kinds_seen.add(c["kind"])
+                    win.player.forward()
+                assert "type" in kinds_seen and "pick" in kinds_seen, f"quiz kinds: {kinds_seen}"
+                win.show_tab("wordbank")
+                wp = win.tab_pages["wordbank"]
+                wp.search.setText("relish")
+                assert wp.shown >= 1, "own word is not in the Word bank"
+                wp.search.setText("grandmother")
+                own_hidden = all(not w.get("mine") or w["meaning"] != "grandmother"
+                                 for w in lessons.full_bank(d, win.progress))
+                assert own_hidden, "a card kept out of the Word bank shows there"
+                wp.search.setText("relish")
+                n += 1
+                shot(win, f"{n:02d}-{tag}-wordbank-my-word")
+                log.append(f"{d}: flashcards add, fix, delete, study (again/got) and quiz (pick and type) work;"
+                           " own words show in the Word bank")
                 # voices: every line in the course has a recording, when the recordings were built
                 from .speech import recording, voices_dir
                 if voices_dir().exists():

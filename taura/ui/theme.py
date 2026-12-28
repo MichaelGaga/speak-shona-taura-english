@@ -4,7 +4,8 @@ NAVY, TEXT, MUTED = "#0f1e3d", "#1d2740", "#5b6680"
 BG, CARD, BORDER = "#f5f7fb", "#ffffff", "#e3e8f2"
 GREEN, GREEN_SOFT, RED, RED_SOFT = "#13804f", "#e4f6ec", "#c0392b", "#fdecea"
 TINTS = {"sound": ("#eaf0fe", "#2352e8"), "book": ("#efe9fd", "#6b46d9"), "blocks": ("#e4f6ef", "#13805c"),
-         "clock": ("#fdeee2", "#c25a12"), "chat": ("#e4f6ef", "#13805c"), "people": ("#eaf0fe", "#2352e8")}
+         "clock": ("#fdeee2", "#c25a12"), "chat": ("#e4f6ef", "#13805c"), "people": ("#eaf0fe", "#2352e8"),
+         "cards": ("#fdeee2", "#c25a12")}
 FONT = '"Inter", "Segoe UI", sans-serif'
 
 STYLE = f"""
@@ -51,7 +52,7 @@ QPushButton#primary {{ background: {BLUE}; color: white; border: 0; border-botto
 QPushButton#primary:hover {{ background: #2e5df0; }}
 QPushButton#primary:disabled {{ background: #9fb2e6; border-bottom-color: #8da2dc; color: white; }}
 QPushButton#tab {{ background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0;
-                  color: {MUTED}; font-size: 16px; font-weight: 500; padding: 0 6px; min-height: 76px; }}
+                  color: {MUTED}; font-size: 15px; font-weight: 500; padding: 0 5px; min-height: 76px; }}
 QPushButton#tab:checked {{ color: {BLUE}; border-bottom-color: {BLUE}; }}
 QPushButton#tab:hover {{ color: {BLUE}; background: transparent; }}
 QPushButton#plain {{ background: transparent; border: 0; color: {BLUE_DARK}; padding: 0 6px; }}
@@ -78,6 +79,36 @@ QPushButton#roundSpeaker:hover {{ background: {BLUE_LINE}; }}
 QPushButton#guideBtn {{ background: white; color: {NAVY}; border: 0; min-height: 36px; border-radius: 10px; padding: 0 14px; }}
 QPushButton#guideSkip {{ background: transparent; color: #c9d2e6; border: 0; min-height: 36px; padding: 0 10px; }}
 
+QLabel#ruleText {{ font-size: 25px; font-weight: 700; color: {NAVY}; }}
+QFrame#whenBox {{ background: {GREEN_SOFT}; border: 0; border-radius: 12px; }}
+QLabel#whenKicker {{ color: {GREEN}; font-size: 12px; font-weight: 700; letter-spacing: 1px; padding-top: 3px; }}
+QLabel#whenText {{ color: {NAVY}; font-size: 16px; font-weight: 500; }}
+QLabel#arrowBig {{ color: {MUTED}; font-size: 32px; font-weight: 700; padding: 4px 6px; }}
+QLabel#arrow {{ color: {MUTED}; font-size: 18px; font-weight: 700; }}
+QLabel#kickerMuted {{ font-size: 12px; font-weight: 700; color: {MUTED}; letter-spacing: 1px; }}
+QLabel#ruleChip {{ background: {BLUE_SOFT}; color: {BLUE_DARK}; border-radius: 10px; padding: 8px 14px;
+                  font-size: 14px; font-weight: 600; }}
+QFrame#tlBox {{ background: #f3f5fa; border: 0; border-radius: 12px; }}
+QLabel#tlWhen {{ font-size: 11px; font-weight: 700; color: {MUTED}; letter-spacing: 1px; }}
+QLabel#tlPart {{ font-size: 19px; font-weight: 700; color: {NAVY}; }}
+QFrame#slotBox {{ background: #fbfcfe; border: 2px solid {BLUE_LINE}; border-radius: 14px; }}
+QLabel#partBuilt {{ background: {BLUE_SOFT}; color: {BLUE_DARK}; border-radius: 10px; font-size: 26px; font-weight: 700;
+                   padding: 6px 14px; }}
+QPushButton#piece {{ background: {CARD}; border: 1px solid {BORDER}; border-bottom: 3px solid {BORDER}; border-radius: 10px;
+                    min-height: 50px; padding: 0 18px; font-size: 20px; font-weight: 600; color: {NAVY}; }}
+QPushButton#piece:hover {{ border-color: {BLUE}; }}
+QPushButton#piece:disabled {{ background: #f3f5fa; color: #c2c8d6; border-color: {BORDER}; }}
+QLabel#flashMeaning {{ font-size: 26px; font-weight: 600; color: {NAVY}; }}
+QPushButton#gradeAgain {{ background: {RED_SOFT}; color: {RED}; border: 1px solid {RED}; }}
+QPushButton#gradeGot {{ background: {GREEN}; color: white; border: 0; border-bottom: 3px solid #0d6a40; }}
+QPushButton#gradeAgain:disabled, QPushButton#gradeGot:disabled {{ background: #eef1f6; color: #a3acc2; border: 0; }}
+QLineEdit#typeBox, QLineEdit#field {{ padding: 0 14px; }}
+QLabel#stat {{ font-size: 32px; font-weight: 700; }}
+QLabel#statusChip {{ border-radius: 12px; padding: 3px 10px; font-size: 12px; font-weight: 700; }}
+QFrame#flashRow {{ background: transparent; border: 0; border-top: 1px solid {BORDER}; border-radius: 0; }}
+QFrame#flashRow:hover {{ background: {BLUE_SOFT}; }}
+QCheckBox {{ font-size: 15px; font-weight: 500; spacing: 10px; }}
+QCheckBox::indicator {{ width: 20px; height: 20px; }}
 QLineEdit {{ background: {CARD}; border: 1px solid {BORDER}; border-radius: 12px; padding: 0 14px 0 40px;
             min-height: 46px; font-size: 16px; }}
 QLineEdit:focus {{ border-color: {BLUE}; }}

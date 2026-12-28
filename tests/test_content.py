@@ -69,3 +69,51 @@ def test_quick_check_has_one_question_per_lesson():
 def test_voice_lines_cover_words_in_both_languages():
     lines = content.voice_lines("sn2en")
     assert ("en", "mother") in lines and ("sn", "amai") in lines
+
+
+def test_every_grammar_level_has_a_rule_turn_and_build():
+    import random
+    from taura import grammar, lessons
+    for d in content.DIRECTIONS:
+        for lesson in content.SKILLS[d]["grammar"]:
+            r = grammar.rule_for(d, lesson)
+            assert r, f"{d} {lesson['title']} has no rule"
+            assert r["rule"] and r["when"] and r["pairs"] and r["turn"] and r["build"]
+            for parts, _m, ask, options, why in r["turn"]:
+                assert len(set(options)) == len(options) == 3 and ask and why
+            for say, right, extra, text, why in r["build"]:
+                assert not set(right) & set(extra), f"{say}: an extra piece is also a right piece"
+            cards = lessons.cards_for(d, lesson, random.Random(3))
+            assert cards[0]["kind"] == "rule"
+            for c in cards:
+                if c["kind"] == "turn":
+                    assert c["options"][c["answer"]] in [t[3][0] for t in r["turn"]]
+                if c["kind"] == "build":
+                    assert sorted(c["pieces"]) == sorted(c["answer"] + next(b[2] for b in r["build"] if b[0] == c["say"]))
+
+
+def test_flashcards_schedule_and_word_bank(tmp_path):
+    from datetime import datetime, timedelta
+    from taura import lessons
+    from taura.progress import Progress
+    p = Progress(tmp_path / "p.json")
+    p.set_direction("en2sn")
+    a = p.add_flash("usavi", "relish", "with sadza")
+    b = p.add_flash("mbuya", "grandmother", bank=False)
+    assert [c["id"] for c in p.flash_due()] == [a["id"], b["id"]]
+    now = datetime(2027, 1, 1, 9, 0)
+    p.grade_flash(a["id"], "got", now)
+    assert p.flash(a["id"])["due"].startswith("2027-01-05") and Progress.flash_status(p.flash(a["id"])) == "learning"
+    p.grade_flash(a["id"], "got", now)
+    assert Progress.flash_status(p.flash(a["id"])) == "known"
+    p.grade_flash(b["id"], "again", now)
+    assert p.flash(b["id"])["box"] == 0 and len(p.flash_due(now + timedelta(minutes=11))) == 1
+    bank = lessons.full_bank("en2sn", p)
+    assert any(w["word"] == "usavi" and w.get("mine") for w in bank)
+    assert not any(w["word"] == "mbuya" and w.get("mine") for w in bank)
+    sn2en = lessons.full_bank("sn2en", p)
+    assert any(w["word"] == "relish" and w["meaning"] == "usavi" for w in sn2en)
+    quiz = lessons.flash_quiz_cards("en2sn", p)
+    assert any(c["kind"] == "type" for c in quiz) and lessons.same_answer(" USAVI. ", "usavi")
+    p2 = Progress(tmp_path / "p.json")
+    assert len(p2.flash_cards()) == 2

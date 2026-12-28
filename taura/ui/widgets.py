@@ -41,6 +41,30 @@ def card(name: str = "card") -> tuple[QFrame, QVBoxLayout]:
     return f, lay
 
 
+PART_COLOURS = {"old": ("#fdeee2", "#c25a12"), "new": (theme.GREEN_SOFT, theme.GREEN), "stem": ("#eef1f6", theme.NAVY)}
+
+
+def parts_row(parts, side: str = "new", px: int = 30) -> QHBoxLayout:
+    """A word split into coloured chips. Parts starting with * are the ones that change (side: old or new)."""
+    row = QHBoxLayout()
+    row.setSpacing(6)
+    row.setContentsMargins(0, 0, 0, 0)
+    for p in parts:
+        hot = p.startswith("*")
+        text = p.lstrip("*").strip()
+        if not text:
+            continue
+        bg, fg = PART_COLOURS[side if hot else "stem"]
+        lb = QLabel(text)
+        lb.setObjectName("part")
+        lb.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+        pad = max(6, px // 3)
+        lb.setStyleSheet(f"background: {bg}; color: {fg}; border-radius: {max(8, px // 3)}px; font-weight: 700;"
+                         f" font-size: {px}px; padding: {pad // 2}px {pad + 4}px;")
+        row.addWidget(lb)
+    return row
+
+
 def rule() -> QFrame:
     r = QFrame()
     r.setObjectName("rule")

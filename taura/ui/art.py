@@ -22,6 +22,8 @@ ICONS = {
     "mic": "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z M5 11a7 7 0 0 0 14 0 M12 18v3",
     "stop": "M7 7h10v10H7z",
     "bookmark": "M7 4h10v17l-5-4-5 4z",
+    "cards": "M8 4h12v13H8z M4 8v12h12",
+    "pencil": "M4 20h4L19 9l-4-4L4 16z M14 6l4 4",
     "check": "M5 12l5 5L20 7",
     "x": "M6 6l12 12 M18 6L6 18",
     "right": "M9 6l6 6-6 6",

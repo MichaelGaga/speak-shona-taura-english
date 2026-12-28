@@ -605,6 +605,11 @@ def voice_lines(direction: str) -> list[tuple[str, str]]:
         if t:
             for line, meaning, _prompt, options, _a in t["steps"]:
                 out += [(tgt, line), (ui, meaning)] + [(tgt, o) for o in options]
+    from . import grammar
+    for rule in grammar.RULES.get(direction, {}).values():
+        out += [(tgt, grammar.joined(p[2])) for p in rule["pairs"]]
+        out += [(tgt, t[3][0]) for t in rule.get("turn", [])]
+        out += [(tgt, b[3]) for b in rule.get("build", [])]
     out += PICK_ASK + list(PICK_SAY.values())
     return list(dict.fromkeys(out))
 
@@ -614,3 +619,55 @@ def sound_text(direction: str, card) -> str:
     if DIRECTIONS[direction]["target"] == "sn":
         return card[1]
     return card[2].split(",")[0].strip()
+
+
+# -- 0.3: rule-first grammar and flashcards --------------------------------------------------------
+STRINGS["en"].update({
+    "rule_kicker": "The rule", "use_when": "Use it when", "same_pattern": "Same pattern", "rule_chip": "Rule",
+    "your_turn": "Your turn  ·  a new word", "build_kicker": "Build it", "say_this": "Say:  {x}",
+    "your_answer": "Your answer", "tap_pieces": "Tap the pieces", "undo": "Undo", "clear": "Clear",
+    "right_why": "Right. {why}", "wrong_why": "The answer is {a}. {why}",
+    "yesterday": "Yesterday", "every_day": "Every day", "right_now": "Right now", "tomorrow": "Tomorrow",
+    "flash": "Flashcards", "flash_sub": "Your own words. Add them, then get tested until they stick.",
+    "add_card": "Add a card", "field_sn": "Shona", "field_en": "English", "field_note": "Note (optional)",
+    "also_bank": "Also put it in my Word bank", "add_btn": "Add card", "save_changes": "Save changes",
+    "cancel": "Cancel", "flash_tip": "Tip: add a word the moment you hear it. Tap a card in the list to fix it.",
+    "need_both": "Type both the Shona and the English.", "added": "Added {w}.", "saved_changes": "Saved.",
+    "st_new": "New", "st_learning": "Learning", "st_known": "Known",
+    "study_n": "Study {n} due today", "study_none": "Nothing due today", "quiz": "Quiz me",
+    "my_cards": "My cards ({n})", "next_on": "Next: {d}", "today_word": "Today",
+    "no_cards": "No cards yet. Add your first word on the left.", "delete": "Delete",
+    "delete_q": "Delete {w}? This can't be undone.",
+    "what_mean": "What does it mean?", "show_answer": "Show answer", "your_note": "Your note: {n}",
+    "how_well": "How well did you know it?", "again": "Again", "hard": "Hard", "got_it": "Got it",
+    "in_10": "In 10 minutes", "in_tomorrow": "Tomorrow", "in_days": "In {n} days",
+    "type_it": "Type it", "type_ask": "How do you write this?", "check": "Check",
+    "study_title": "{n} cards due today", "quiz_title": "Quiz on my words", "flash_done": "Cards done",
+    "quiz_need": "Add at least one card to take a quiz.", "my_word": "My word", "search_cards": "Search my cards",
+})
+STRINGS["sn"].update({
+    "rule_kicker": "Mutemo", "use_when": "Shandisa kana", "same_pattern": "Zvakafanana", "rule_chip": "Mutemo",
+    "your_turn": "Wava iwe  ·  izwi idzva", "build_kicker": "Vaka", "say_this": "Taura:  {x}",
+    "your_answer": "Mhinduro yako", "tap_pieces": "Bata zvikamu", "undo": "Dzosera", "clear": "Bvisa zvese",
+    "right_why": "Ndizvo. {why}", "wrong_why": "Mhinduro ndeyekuti {a}. {why}",
+    "yesterday": "Nezuro", "every_day": "Mazuva ese", "right_now": "Izvozvi", "tomorrow": "Mangwana",
+    "flash": "Makadhi", "flash_sub": "Mazwi ako. Awedzere, ubvunzwe kusvikira wava kuaziva.",
+    "add_card": "Wedzera kadhi", "field_sn": "ChiShona", "field_en": "ChiRungu", "field_note": "Chinyorwa (kana uchida)",
+    "also_bank": "Riisewo muDuramazwi rangu", "add_btn": "Wedzera", "save_changes": "Chengeta",
+    "cancel": "Rega", "flash_tip": "Zano: wedzera izwi paunongorinzwa. Bata kadhi pazasi kuti urigadzirise.",
+    "need_both": "Nyora zvese chiShona nechiRungu.", "added": "Rawedzerwa: {w}.", "saved_changes": "Zvachengetwa.",
+    "st_new": "Matsva", "st_learning": "Ndichidzidza", "st_known": "Ndinoziva",
+    "study_n": "Dzidza {n} anhasi", "study_none": "Hapana anhasi", "quiz": "Ndibvunze",
+    "my_cards": "Makadhi angu ({n})", "next_on": "Rinotevera: {d}", "today_word": "Nhasi",
+    "no_cards": "Hapana makadhi. Wedzera izwi rako rekutanga kuruboshwe.", "delete": "Bvisa",
+    "delete_q": "Bvisa {w}? Hazvidzoserwi.",
+    "what_mean": "Rinorevei?", "show_answer": "Ratidza mhinduro", "your_note": "Chinyorwa chako: {n}",
+    "how_well": "Wanga uchiriziva zvakadii?", "again": "Zvakare", "hard": "Zvakaoma", "got_it": "Ndaziva",
+    "in_10": "Mumaminitsi 10", "in_tomorrow": "Mangwana", "in_days": "Mumazuva {n}",
+    "type_it": "Nyora", "type_ask": "Rinonyorwa sei?", "check": "Tarisa",
+    "study_title": "Makadhi {n} anhasi", "quiz_title": "Bvunzo pamazwi angu", "flash_done": "Wapedza makadhi",
+    "quiz_need": "Wedzera kadhi rimwe chete kuti ubvunzwe.", "my_word": "Izwi rangu", "search_cards": "Tsvaga makadhi angu",
+})
+GUIDE["en"].insert(2, ("tab_flash", "Flashcards", "Add your own words, then study and quiz yourself on them."))
+GUIDE["sn"].insert(2, ("tab_flash", "Makadhi", "Wedzera mazwi ako, wozodzidza nekubvunzwa pamusoro pawo."))
+

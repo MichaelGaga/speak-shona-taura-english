@@ -13,13 +13,14 @@ from ..progress import Progress
 from ..speech import Recorder, Voice
 from . import art, theme
 from .update_bar import WORDS, UpdateBar
+from .flash import FlashPage
 from .pages import PickerPage, SkillPage, TodayPage, WordsPage
 from .player import Player
 from .widgets import button, label
 
-TABS = ("today", "sounds", "vocab", "grammar", "speaking", "wordbank")
+TABS = ("today", "sounds", "vocab", "grammar", "speaking", "flash", "wordbank")
 TAB_ICONS = {"today": "sun", "sounds": "sound", "vocab": "book", "grammar": "blocks", "speaking": "chat",
-             "wordbank": "words"}
+             "flash": "cards", "wordbank": "words"}
 
 
 class MainWindow(QMainWindow):
@@ -126,6 +127,7 @@ class MainWindow(QMainWindow):
         logo.setPixmap(art.logo_pixmap(38))
         h.addWidget(logo)
         h.addWidget(label("Taura", "brand"))
+        h.addSpacing(12)
         h.addStretch(1)
         self.tab_btns = {}
         grp = QButtonGroup(self)
@@ -139,7 +141,6 @@ class MainWindow(QMainWindow):
             b.clicked.connect(lambda _=False, t=t: self.show_tab(t))
             grp.addButton(b)
             h.addWidget(b)
-            h.addSpacing(4)
             self.tab_btns[t] = b
         h.addStretch(1)
         db = QPushButton(f" {info['from_name']} → {info['to_name']}")
@@ -148,6 +149,7 @@ class MainWindow(QMainWindow):
         db.setToolTip(s["switch"])
         db.setIcon(_pair_icon(info["ui"], info["target"]))
         db.setIconSize(QSize(64, 22))
+        db.setMinimumWidth(db.sizeHint().width())
         db.clicked.connect(self.show_picker)
         self.direction_btn = db
         h.addWidget(db)
@@ -196,6 +198,8 @@ class MainWindow(QMainWindow):
             pg = TodayPage(self)
         elif t == "wordbank":
             pg = WordsPage(self)
+        elif t == "flash":
+            pg = FlashPage(self)
         else:
             pg = SkillPage(self, t)
         self.tab_pages[t] = pg
@@ -231,13 +235,27 @@ class MainWindow(QMainWindow):
         self.player.start(f"practice:{kind}", self.s["today"], title, cards, "auto")
         self.pages.setCurrentWidget(self.player)
 
+    def open_flash_study(self):
+        cards = lessons.flash_study_cards(self.direction, self.progress)
+        if not cards:
+            return
+        self.player.start("flash:study", self.s["flash"], self.s["study_title"].format(n=len(cards)), cards, None)
+        self.pages.setCurrentWidget(self.player)
+
+    def open_flash_quiz(self):
+        cards = lessons.flash_quiz_cards(self.direction, self.progress, random.Random())
+        if not cards:
+            return
+        self.player.start("flash:quiz", self.s["flash"], self.s["quiz_title"], cards, None)
+        self.pages.setCurrentWidget(self.player)
+
     def open_check(self, skill: str):
         cards = lessons.check_cards(self.direction, skill, random.Random())
         self.player.start(f"check:{skill}", self.s[skill], self.s["check_title"], cards, None)
         self.pages.setCurrentWidget(self.player)
 
     def on_finished(self, item_id: str, right: int, total: int):
-        if item_id.startswith("practice"):
+        if item_id.startswith("practice") or item_id.startswith("flash"):
             self.progress.practised_today()
         elif item_id.startswith("check:"):
             skipped = 0

@@ -2,7 +2,8 @@
 from __future__ import annotations
 
 import json
-from datetime import date, timedelta
+import uuid
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from .paths import data_dir
@@ -138,3 +139,65 @@ class Progress:
         if key not in g:
             g.append(key)
             self.save()
+
+    # -- flashcards (shared by both directions: each card has a Shona and an English side) -----
+    STEPS = (4, 10, 25, 60, 120)        # days until the next look after each "Got it"
+
+    def flash_cards(self) -> list[dict]:
+        return self.data.setdefault("flash", [])
+
+    def add_flash(self, sn: str, en: str, note: str = "", bank: bool = True) -> dict:
+        c = {"id": uuid.uuid4().hex[:10], "sn": sn.strip(), "en": en.strip(), "note": note.strip(), "bank": bank,
+             "box": 0, "seen": False, "due": None, "added": date.today().isoformat()}
+        self.flash_cards().append(c)
+        self.save()
+        return c
+
+    def flash(self, cid: str) -> dict | None:
+        return next((c for c in self.flash_cards() if c["id"] == cid), None)
+
+    def edit_flash(self, cid: str, **changes) -> None:
+        c = self.flash(cid)
+        if c:
+            c.update({k: (v.strip() if isinstance(v, str) else v) for k, v in changes.items()})
+            self.save()
+
+    def delete_flash(self, cid: str) -> None:
+        self.data["flash"] = [c for c in self.flash_cards() if c["id"] != cid]
+        self.save()
+
+    @staticmethod
+    def flash_status(c: dict) -> str:
+        if not c.get("seen"):
+            return "new"
+        return "known" if c.get("box", 0) >= 2 else "learning"
+
+    def flash_due(self, now: datetime | None = None) -> list[dict]:
+        """New cards and cards whose next look has come, oldest first."""
+        now = now or datetime.now()
+        due = [c for c in self.flash_cards()
+               if not c.get("seen") or not c.get("due") or datetime.fromisoformat(c["due"]) <= now]
+        return sorted(due, key=lambda c: (c.get("due") or "", c.get("added", "")))
+
+    @classmethod
+    def next_gap(cls, c: dict, grade: str) -> timedelta:
+        if grade == "again":
+            return timedelta(minutes=10)
+        if grade == "hard":
+            return timedelta(days=1)
+        return timedelta(days=cls.STEPS[min(c.get("box", 0), len(cls.STEPS) - 1)])
+
+    def grade_flash(self, cid: str, grade: str, now: datetime | None = None) -> None:
+        """grade is again, hard or got."""
+        c = self.flash(cid)
+        if not c:
+            return
+        now = now or datetime.now()
+        gap = self.next_gap(c, grade)
+        if grade == "again":
+            c["box"] = 0
+        elif grade == "got":
+            c["box"] = c.get("box", 0) + 1
+        c["seen"] = True
+        c["due"] = (now + gap).isoformat(timespec="minutes")
+        self.practised_today()

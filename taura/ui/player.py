@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QPushButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QProgressBar, QPushButton,
+                               QVBoxLayout, QWidget)
 
-from .. import content
+from .. import content, grammar, lessons
+from ..progress import Progress
 from . import theme
-from .widgets import button, card, label, page
+from .widgets import button, card, label, page, parts_row
 
 
 class Player(QWidget):
@@ -95,7 +97,7 @@ class Player(QWidget):
             return
         self.i += 1
         if self.i == len(self.cards):
-            asked = sum(1 for c in self.cards if c["kind"] in ("pick", "talk"))
+            asked = sum(1 for c in self.cards if c["kind"] in lessons.QUESTION_KINDS)
             self.finished.emit(self.item_id, self.right, asked)
         self.show_card()
 
@@ -261,11 +263,321 @@ class Player(QWidget):
         self.answers[self.i] = k
         self._show_result(k, record=True)
         c = self.cards[self.i]
-        if k != c["answer"] and not c.get("check") and not c.get("again"):
-            again = dict(c, again=True)     # adaptive: a missed question comes back at the end of the lesson
-            self.cards.append(again)
-            self.bar.setMaximum(len(self.cards))
-            self.count.setText(f"{self.i + 1} / {len(self.cards)}")
+        if k != c["answer"]:
+            self._ask_again(c)
+
+    def _ask_again(self, c):
+        """Adaptive: a missed question comes back once at the end of the lesson."""
+        if c.get("check") or c.get("again"):
+            return
+        again = dict(c, again=True)
+        if again["kind"] == "build":
+            again["pieces"] = list(reversed(again["pieces"]))
+        self.cards.append(again)
+        self.bar.setMaximum(len(self.cards))
+        self.count.setText(f"{self.i + 1} / {len(self.cards)}")
+
+    def _feedback(self, ok: bool, text: str):
+        fg, bg = (theme.GREEN, theme.GREEN_SOFT) if ok else (theme.RED, theme.RED_SOFT)
+        fb = label(text, wrap=True)
+        fb.setStyleSheet(f"background: {bg}; color: {fg}; border-radius: 10px; padding: 12px 16px;"
+                         " font-weight: 600; font-size: 16px;")
+        self._add(fb)
+        self.feedback = fb
+        return fb
+
+    # -- grammar: the rule, your turn, build it ---------------------------------------------------
+    def _card_rule(self, c):
+        s = self.app.s
+        self._add(label(s["rule_kicker"].upper(), "kicker"))
+        self._add(label(c["rule"], "ruleText", wrap=True))
+        when = QFrame()
+        when.setObjectName("whenBox")
+        wl = QHBoxLayout(when)
+        wl.setContentsMargins(18, 14, 18, 14)
+        wl.setSpacing(16)
+        wk = label(s["use_when"].upper(), "whenKicker")
+        wl.addWidget(wk, 0, Qt.AlignTop)
+        wl.addWidget(label(c["when"], "whenText", wrap=True), 1)
+        self._add(when)
+        if c.get("timeline"):
+            self._add(self._timeline(c["timeline"]))
+        before, bm, after, am = c["pairs"][0]
+        chars = len(grammar.joined(before)) + len(grammar.joined(after)) + 3 * (len(before) + len(after))
+        px = 34 if chars <= 26 else (28 if chars <= 34 else 22)
+        big = QHBoxLayout()
+        big.setSpacing(14)
+        big.addStretch(1)
+        big.addLayout(_with_meaning(parts_row(before, "old", px), bm))
+        arrow = label("→", "arrowBig")
+        big.addWidget(arrow, 0, Qt.AlignTop)
+        big.addLayout(_with_meaning(parts_row(after, "new", px), am))
+        sp = button("", "plain", icon="speaker", cb=lambda: self.app.voice.say(grammar.joined(after),
+                                                                              self._target_lang()))
+        sp.setToolTip(s["play"])
+        big.addWidget(sp, 0, Qt.AlignTop)
+        big.addStretch(1)
+        self.content_lay.addLayout(big)
+        if len(c["pairs"]) > 1:
+            self._add(label(s["same_pattern"].upper(), "kicker"))
+            grid = QGridLayout()
+            grid.setHorizontalSpacing(14)
+            grid.setVerticalSpacing(8)
+            for r, (b, bm_, a, am_) in enumerate(c["pairs"][1:]):
+                grid.addLayout(parts_row(b, "old", 18), r, 0)
+                grid.addWidget(label(bm_, "small"), r, 1)
+                grid.addWidget(label("→", "arrow"), r, 2)
+                grid.addLayout(parts_row(a, "new", 18), r, 3)
+                grid.addWidget(label(am_, "small"), r, 4)
+                pb = button("", "plain", icon="speaker",
+                            cb=lambda _=False, t=grammar.joined(a): self.app.voice.say(t, self._target_lang()))
+                grid.addWidget(pb, r, 5)
+            grid.setColumnStretch(1, 1)
+            grid.setColumnStretch(4, 1)
+            self.content_lay.addLayout(grid)
+        if c.get("note"):
+            self._add(label(c["note"], "muted", wrap=True))
+
+    def _timeline(self, steps) -> QWidget:
+        s = self.app.s
+        w = QWidget()
+        h = QHBoxLayout(w)
+        h.setContentsMargins(0, 0, 0, 0)
+        h.setSpacing(10)
+        for key, part, ex in steps:
+            f = QFrame()
+            f.setObjectName("tlBox")
+            v = QVBoxLayout(f)
+            v.setContentsMargins(14, 10, 14, 10)
+            v.setSpacing(2)
+            v.addWidget(label(s[key].upper(), "tlWhen"))
+            v.addWidget(label(part, "tlPart"))
+            v.addWidget(label(ex, "small"))
+            h.addWidget(f, 1)
+        return w
+
+    def _card_turn(self, c):
+        s = self.app.s
+        self._add(label(s["your_turn"].upper(), "kicker"))
+        if c.get("again"):
+            self._add(label(s["repeat_note"], "muted"))
+        top = QHBoxLayout()
+        top.setSpacing(14)
+        top.addLayout(parts_row(c["parts"], "old", 34 if len(grammar.joined(c["parts"])) < 16 else 24))
+        top.addWidget(label("= " + c["meaning"], "meaning"))
+        top.addStretch(1)
+        self.content_lay.addLayout(top)
+        self._add(label(c["ask"], "h2", wrap=True))
+        if c.get("rule"):
+            self._add(label(f"{s['rule_chip']}:  {c['rule']}", "ruleChip", wrap=True))
+        self._options(c)
+
+    def _card_build(self, c):
+        s = self.app.s
+        self._add(label(s["build_kicker"].upper(), "kicker"))
+        if c.get("again"):
+            self._add(label(s["repeat_note"], "muted"))
+        self._add(label(s["say_this"].format(x=c["say"]), "h1", wrap=True))
+        if c.get("timeline"):
+            self._add(self._timeline(c["timeline"]))
+        self._add(label(s["your_answer"].upper(), "kickerMuted"))
+        box = QFrame()
+        box.setObjectName("slotBox")
+        self.slot_lay = QHBoxLayout(box)
+        self.slot_lay.setContentsMargins(16, 10, 16, 10)
+        self.slot_lay.setSpacing(8)
+        box.setMinimumHeight(84)
+        self._add(box)
+        tools = QHBoxLayout()
+        tools.addWidget(label(s["tap_pieces"].upper(), "kickerMuted"))
+        tools.addStretch(1)
+        self.undo_btn = button(s["undo"], "plain", cb=self.undo_piece)
+        tools.addWidget(self.undo_btn)
+        self.content_lay.addLayout(tools)
+        row = QHBoxLayout()
+        row.setSpacing(10)
+        self.piece_btns = []
+        for k, p in enumerate(c["pieces"]):
+            b = QPushButton(p)
+            b.setObjectName("piece")
+            b.setCursor(Qt.PointingHandCursor)
+            b.clicked.connect(lambda _=False, k=k: self.tap_piece(k))
+            row.addWidget(b)
+            self.piece_btns.append(b)
+        row.addStretch(1)
+        self.content_lay.addLayout(row)
+        self.built = []
+        prev = self.answers.get(self.i)
+        if isinstance(prev, dict):
+            self.built = list(prev["built"])
+            self._paint_built(c)
+            self._build_result(c, record=False)
+        else:
+            self._paint_built(c)
+            self.next_btn.setEnabled(False)
+
+    def _paint_built(self, c):
+        while self.slot_lay.count():
+            it = self.slot_lay.takeAt(0)
+            if it.widget():
+                it.widget().hide()
+                it.widget().deleteLater()
+        for k in self.built:
+            self.slot_lay.addWidget(label(c["pieces"][k], "partBuilt"))
+        res = self.answers.get(self.i)
+        if isinstance(res, dict) and res.get("ok"):
+            self.slot_lay.addWidget(label("= " + c["text"], "meaning"))
+        self.slot_lay.addStretch(1)
+        for k, b in enumerate(self.piece_btns):
+            b.setEnabled(k not in self.built and self.i not in self.answers)
+        self.undo_btn.setEnabled(bool(self.built) and self.i not in self.answers)
+
+    def tap_piece(self, k: int):
+        """Add piece k to the answer (also used by the self-test). Checks once enough pieces are in."""
+        c = self.cards[self.i] if self.i < len(self.cards) else None
+        if not c or c["kind"] != "build" or self.i in self.answers or k in self.built:
+            return
+        self.built.append(k)
+        if len(self.built) == len(c["answer"]):
+            ok = [c["pieces"][j] for j in self.built] == c["answer"]
+            self.answers[self.i] = {"ok": ok, "built": list(self.built)}
+            self._paint_built(c)
+            self._build_result(c, record=True)
+            if not ok:
+                self._ask_again(c)
+        else:
+            self._paint_built(c)
+
+    def undo_piece(self):
+        c = self.cards[self.i]
+        if self.built and self.i not in self.answers:
+            self.built.pop()
+            self._paint_built(c)
+
+    def _build_result(self, c, record: bool):
+        s = self.app.s
+        ok = self.answers[self.i]["ok"]
+        right = " + ".join(c["answer"])
+        self._feedback(ok, s["right_why"].format(why=c["why"]) if ok
+                       else s["wrong_why"].format(a=f"{c['text']} ({right})", why=""))
+        self.next_btn.setEnabled(True)
+        if record and ok:
+            self.right += 1
+
+    # -- flashcards: study and type -----------------------------------------------------------------
+    def _card_flash(self, c):
+        s = self.app.s
+        self._add(label(s["what_mean"].upper(), "kicker"))
+        w = label(c["word"], "bigword", wrap=True)
+        w.setAlignment(Qt.AlignCenter)
+        self._add(w)
+        lb = button(s["play"], icon="speaker", cb=lambda: self._speak(c["word"]))
+        lb.setMinimumWidth(170)
+        self._add(lb, Qt.AlignHCenter)
+        self.voice_note = label("", "small")
+        self.voice_note.hide()
+        self._add(self.voice_note)
+        self.reveal_host = QWidget()
+        rv = QVBoxLayout(self.reveal_host)
+        rv.setContentsMargins(0, 8, 0, 0)
+        rv.setSpacing(12)
+        m = label(c["meaning"], "flashMeaning", wrap=True)
+        m.setAlignment(Qt.AlignCenter)
+        rv.addWidget(m)
+        if c.get("tip"):
+            rv.addWidget(label(s["your_note"].format(n=c["tip"]), "tip", wrap=True))
+        hw = label(s["how_well"], "h3")
+        hw.setAlignment(Qt.AlignCenter)
+        rv.addWidget(hw)
+        card_now = self.app.progress.flash(c["id"]) or {}
+        grades = QHBoxLayout()
+        grades.setSpacing(12)
+        self.grade_btns = {}
+        for g, name, obj in (("again", s["again"], "gradeAgain"), ("hard", s["hard"], None),
+                             ("got", s["got_it"], "gradeGot")):
+            col = QVBoxLayout()
+            col.setSpacing(4)
+            b = button(name, obj, cb=lambda _=False, g=g: self.grade(g))
+            b.setMinimumHeight(56)
+            col.addWidget(b)
+            gap = Progress.next_gap(card_now, g)
+            when = s["in_10"] if g == "again" else (s["in_tomorrow"] if gap.days == 1 else s["in_days"].format(n=gap.days))
+            wl = label(when, "small")
+            wl.setAlignment(Qt.AlignCenter)
+            col.addWidget(wl)
+            grades.addLayout(col, 1)
+            self.grade_btns[g] = b
+        rv.addLayout(grades)
+        self._add(self.reveal_host)
+        self.show_btn = button(s["show_answer"], "primary", cb=self.reveal)
+        self.show_btn.setMinimumWidth(220)
+        self._add(self.show_btn, Qt.AlignHCenter)
+        done = self.i in self.answers
+        self.reveal_host.setVisible(done)
+        self.show_btn.setVisible(not done)
+        if done:
+            for g, b in self.grade_btns.items():
+                b.setEnabled(False)
+        self.next_btn.setEnabled(done)
+
+    def reveal(self):
+        self.reveal_host.show()
+        self.show_btn.hide()
+
+    def grade(self, g: str):
+        """Again, hard or got for the current flashcard (also used by the self-test)."""
+        c = self.cards[self.i] if self.i < len(self.cards) else None
+        if not c or c["kind"] != "flash" or self.i in self.answers:
+            return
+        self.app.progress.grade_flash(c["id"], g)
+        self.answers[self.i] = g
+        self.forward()
+
+    def _card_type(self, c):
+        s = self.app.s
+        self._add(label(s["type_it"].upper(), "kicker"))
+        if c.get("again"):
+            self._add(label(s["repeat_note"], "muted"))
+        self._add(label(s["type_ask"], "h3"))
+        m = label(c["prompt"], "flashMeaning", wrap=True)
+        m.setAlignment(Qt.AlignCenter)
+        self._add(m)
+        row = QHBoxLayout()
+        self.type_edit = QLineEdit()
+        self.type_edit.setObjectName("typeBox")
+        self.type_edit.returnPressed.connect(lambda: self.type_answer(self.type_edit.text()))
+        row.addWidget(self.type_edit, 1)
+        self.type_btn = button(s["check"], "primary", cb=lambda: self.type_answer(self.type_edit.text()))
+        row.addWidget(self.type_btn)
+        self.content_lay.addLayout(row)
+        prev = self.answers.get(self.i)
+        if isinstance(prev, dict):
+            self.type_edit.setText(prev["typed"])
+            self._type_result(c, prev["ok"])
+        else:
+            self.next_btn.setEnabled(False)
+            self.type_edit.setFocus()
+
+    def type_answer(self, text: str):
+        c = self.cards[self.i] if self.i < len(self.cards) else None
+        if not c or c["kind"] != "type" or self.i in self.answers or not text.strip():
+            return
+        ok = lessons.same_answer(text, c["answer"])
+        self.answers[self.i] = {"ok": ok, "typed": text}
+        if ok:
+            self.right += 1
+        else:
+            self._ask_again(c)
+        self._type_result(c, ok)
+
+    def _type_result(self, c, ok: bool):
+        s = self.app.s
+        self.type_edit.setEnabled(False)
+        self.type_btn.setEnabled(False)
+        self._feedback(ok, s["right"] if ok else s["wrong"].format(a=c["answer"]))
+        b = button(s["play"], "plain", icon="speaker", cb=lambda: self._speak(c["answer"]))
+        self._add(b, Qt.AlignLeft)
+        self.next_btn.setEnabled(True)
 
     def _show_result(self, k: int, record: bool):
         c = self.cards[self.i]
@@ -280,7 +592,11 @@ class Player(QWidget):
         fg, bg = (theme.GREEN, theme.GREEN_SOFT) if ok else (theme.RED, theme.RED_SOFT)
         self.feedback.setStyleSheet(f"background: {bg}; color: {fg}; border-radius: 10px; padding: 12px 16px;"
                                     " font-weight: 600; font-size: 16px;")
-        self.feedback.setText(s["right"] if ok else s["wrong"].format(a=c["options"][c["answer"]]))
+        if c.get("why"):
+            self.feedback.setText(s["right_why"].format(why=c["why"]) if ok
+                                  else s["wrong_why"].format(a=c["options"][c["answer"]], why=c["why"]))
+        else:
+            self.feedback.setText(s["right"] if ok else s["wrong"].format(a=c["options"][c["answer"]]))
         self.feedback.show()
         self.next_btn.setEnabled(True)
         if record:
@@ -339,8 +655,10 @@ class Player(QWidget):
 
     def _done_card(self):
         s = self.app.s
-        asked = sum(1 for c in self.cards if c["kind"] in ("pick", "talk"))
-        if self.item_id.startswith("practice"):
+        asked = sum(1 for c in self.cards if c["kind"] in lessons.QUESTION_KINDS)
+        if self.item_id.startswith("flash"):
+            title = s["flash_done"]
+        elif self.item_id.startswith("practice"):
             title = s["set_done"]
         elif self.item_id.startswith("check:"):
             title = s["check_title"]
@@ -367,6 +685,15 @@ class Player(QWidget):
             note.setAlignment(Qt.AlignCenter)
             self._add(note)
         self.next_btn.setText(s["next_up"] if self.next_id else s["back_to_path"])
+
+
+def _with_meaning(row, meaning: str):
+    v = QVBoxLayout()
+    v.setSpacing(6)
+    v.addLayout(row)
+    if meaning:
+        v.addWidget(label(meaning, "muted"))
+    return v
 
 
 def _icon(name: str):

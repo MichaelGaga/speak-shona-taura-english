@@ -3,7 +3,9 @@ from __future__ import annotations
 
 import random
 
-from . import content
+from . import content, grammar
+
+QUESTION_KINDS = ("pick", "talk", "turn", "build", "type")
 
 
 def _words_of(lesson) -> list[dict]:
@@ -57,13 +59,98 @@ def lesson_cards(direction: str, lesson: dict, rng: random.Random | None = None)
     modes = ["what_means", "how_say"]
     for i, w in enumerate(words):
         cards.append(pick_card(w, modes[i % 2], bank, rng, near=words))
+    rule = grammar.rule_for(direction, lesson)
+    if rule:
+        cards = [rule_card(rule)] + cards + [dict(turn_card(t, rng), rule=rule["rule"]) for t in rule.get("turn", [])]
+        cards += [dict(build_card(b, rng), timeline=rule.get("timeline")) for b in rule.get("build", [])]
     return cards
+
+
+def rule_card(rule: dict) -> dict:
+    return {"kind": "rule", "rule": rule["rule"], "when": rule["when"], "pairs": rule["pairs"],
+            "note": rule.get("note", ""), "timeline": rule.get("timeline")}
+
+
+def turn_card(t, rng: random.Random) -> dict:
+    """Your turn: use the rule on a word you haven't met. The right option is listed first in the data."""
+    parts, meaning, ask, options, why = t
+    opts = list(options)
+    rng.shuffle(opts)
+    return {"kind": "turn", "parts": parts, "meaning": meaning, "ask": ask, "options": opts,
+            "answer": opts.index(options[0]), "why": why, "key": None, "speak": options[0]}
+
+
+def build_card(b, rng: random.Random) -> dict:
+    """Build it: tap the pieces in order."""
+    say, right, extra, text, why = b
+    pieces = list(right) + list(extra)
+    rng.shuffle(pieces)
+    return {"kind": "build", "say": say, "pieces": pieces, "answer": list(right), "text": text, "why": why,
+            "key": None}
+
+
+# -- flashcards: the learner's own words --------------------------------------------------------
+def flash_word(direction: str, c: dict) -> dict:
+    """A flashcard as a word-bank entry: the word in the language being learnt, the meaning in the other."""
+    d = content.DIRECTIONS[direction]
+    return {"word": c[d["target"]], "meaning": c[d["ui"]], "tip": c.get("note", ""), "lesson": None,
+            "skill": "flash", "mine": True, "id": c["id"]}
+
+
+def full_bank(direction: str, progress) -> list[dict]:
+    """The course's words plus the learner's own flashcards that they put in the Word bank."""
+    bank = content.word_bank(direction)
+    seen = {w["word"].lower().strip(" .?!") for w in bank}
+    for c in progress.flash_cards():
+        if not c.get("bank"):
+            continue
+        w = flash_word(direction, c)
+        k = w["word"].lower().strip(" .?!")
+        if k and k not in seen:
+            seen.add(k)
+            bank.append(w)
+    bank.sort(key=lambda w: w["word"].lower())
+    return bank
+
+
+def flash_study_cards(direction: str, progress, limit: int = 20) -> list[dict]:
+    return [{"kind": "flash", "id": c["id"], **{k: v for k, v in flash_word(direction, c).items() if k != "id"}}
+            for c in progress.flash_due()[:limit]]
+
+
+def flash_quiz_cards(direction: str, progress, rng: random.Random | None = None, limit: int = 10) -> list[dict]:
+    """Mixed questions on the learner's own words: pick the meaning, listen and pick, or type the word."""
+    rng = rng or random.Random()
+    mine = [flash_word(direction, c) for c in progress.flash_cards()]
+    rng.shuffle(mine)
+    mine = mine[:limit]
+    bank = content.word_bank(direction) + mine
+    out = []
+    kinds = [("what_means", "listen_pick", "type")[i % 3] for i in range(len(mine))]
+    if len(mine) >= 2 and "type" not in kinds:
+        kinds[-1] = "type"          # every quiz has you write at least one word
+    for w, kind in zip(mine, kinds):
+        if kind == "type":
+            out.append({"kind": "type", "prompt": w["meaning"], "answer": w["word"], "speak": w["word"],
+                        "key": None})
+        else:
+            c = pick_card(w, kind, bank, rng, near=mine)
+            c["key"] = None
+            out.append(c)
+    return out
+
+
+def same_answer(a: str, b: str) -> bool:
+    """Typed answers: ignore case, extra spaces and end punctuation."""
+    def norm(x):
+        return " ".join(x.lower().replace("’", "'").strip(" .?!").split())
+    return norm(a) == norm(b)
 
 
 def practice_cards(direction: str, kind: str, progress, rng: random.Random | None = None) -> list[dict]:
     """kind is ear, mixed, saved or again. Returns up to 5 (ear, mixed) or 8 (saved, again) questions."""
     rng = rng or random.Random()
-    bank = content.word_bank(direction)
+    bank = full_bank(direction, progress) if kind == "saved" else content.word_bank(direction)
     by_word = {w["word"]: w for w in bank}
     if kind == "saved":
         pool = [by_word[w] for w in progress.side()["saved"] if w in by_word]

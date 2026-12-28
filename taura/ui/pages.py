@@ -385,7 +385,7 @@ class WordsPage(QWidget):
         v.addWidget(self.empty)
         v.addStretch(1)
         self.saved_only = False
-        self.bank = content.word_bank(app.direction)
+        self.bank = lessons.full_bank(app.direction, app.progress)
         self.cards = []
         for w in self.bank:
             self.cards.append((w, self._card(w)))
@@ -425,7 +425,13 @@ class WordsPage(QWidget):
         top.addWidget(sv)
         fl.addLayout(top)
         fl.addWidget(label(w["meaning"], wrap=True))
-        fl.addWidget(label(w["tip"], "small", wrap=True))
+        if w.get("mine"):
+            tag = label(s["my_word"], "statusChip")
+            tag.setStyleSheet("background: #fdeee2; color: #c25a12;")
+            tag.setFixedHeight(24)
+            fl.addWidget(tag, 0, Qt.AlignLeft)
+        if w["tip"]:
+            fl.addWidget(label(w["tip"], "small", wrap=True))
         fl.addStretch(1)
         return f
 
