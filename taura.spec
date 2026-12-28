@@ -6,7 +6,7 @@ EXCLUDES = ["tkinter", "pytest"] + [f"PySide6.{m}" for m in (
     "QtHttpServer", "QtQuick3D", "QtPdf", "QtWebEngineCore", "QtWebEngineWidgets", "QtWebChannel", "QtOpenGL")]
 
 a = Analysis(["run.py"], datas=[("assets", "assets")],
-             hiddenimports=["PySide6.QtTextToSpeech", "PySide6.QtMultimedia", "PySide6.QtSvg"], excludes=EXCLUDES)
+             hiddenimports=["PySide6.QtTextToSpeech", "PySide6.QtMultimedia", "PySide6.QtSvg", "qrcode", "qrcode.constants"], excludes=EXCLUDES)
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="Taura", icon="assets/icon.ico", console=False)
 coll = COLLECT(exe, a.binaries, a.datas, name="Taura")

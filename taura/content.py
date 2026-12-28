@@ -644,6 +644,10 @@ STRINGS["en"].update({
     "type_it": "Type it", "type_ask": "How do you write this?", "check": "Check",
     "study_title": "{n} cards due today", "quiz_title": "Quiz on my words", "flash_done": "Cards done",
     "quiz_need": "Add at least one card to take a quiz.", "my_word": "My word", "search_cards": "Search my cards",
+    "phone_link": "Phone link", "phone_title": "Open Taura on your phone",
+    "phone_sub": "Scan the code with your phone's camera, or type the link. Your phone needs to be on the same Wi-Fi as this PC.",
+    "phone_note": "Taura needs to stay open on this PC. Your progress is kept here, so the phone and the PC share it.",
+    "copy_link": "Copy link", "copied": "Copied", "phone_off": "The phone link couldn't start on this PC ({e}).",
 })
 STRINGS["sn"].update({
     "rule_kicker": "Mutemo", "use_when": "Shandisa kana", "same_pattern": "Zvakafanana", "rule_chip": "Mutemo",
@@ -667,6 +671,10 @@ STRINGS["sn"].update({
     "type_it": "Nyora", "type_ask": "Rinonyorwa sei?", "check": "Tarisa",
     "study_title": "Makadhi {n} anhasi", "quiz_title": "Bvunzo pamazwi angu", "flash_done": "Wapedza makadhi",
     "quiz_need": "Wedzera kadhi rimwe chete kuti ubvunzwe.", "my_word": "Izwi rangu", "search_cards": "Tsvaga makadhi angu",
+    "phone_link": "Link yefoni", "phone_title": "Vhura Taura parunhare rwako",
+    "phone_sub": "Tarisa kodhi iyi nekamera yerunhare, kana nyora link. Runhare runofanira kunge rwuri paWi-Fi imwe chete nekombiyuta iyi.",
+    "phone_note": "Taura inofanira kugara yakavhurwa pakombiyuta iyi. Zvawadzidza zvinochengetwa pano, saka runhare nekombiyuta zvinogovana.",
+    "copy_link": "Kopa link", "copied": "Yakopwa", "phone_off": "Link yefoni haina kutanga pakombiyuta iyi ({e}).",
 })
 GUIDE["en"].insert(2, ("tab_flash", "Flashcards", "Add your own words, then study and quiz yourself on them."))
 GUIDE["sn"].insert(2, ("tab_flash", "Makadhi", "Wedzera mazwi ako, wozodzidza nekubvunzwa pamusoro pawo."))

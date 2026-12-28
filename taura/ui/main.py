@@ -40,6 +40,8 @@ class MainWindow(QMainWindow):
         self.guide = None
         self.shell = None
         self.update_bar = UpdateBar(self, words=self.update_words)
+        self.phone = None
+        self.start_phone_link()
         self.root = QStackedWidget()
         col.addWidget(self.update_bar)
         col.addWidget(self.root, 1)
@@ -63,6 +65,9 @@ class MainWindow(QMainWindow):
         h.setContentsMargins(40, 0, 32, 0)
         h.addWidget(label(f"Taura {__version__}", "small"))
         h.addStretch(1)
+        self.phone_btn = button("", "plain", icon="phone", cb=self.show_phone_link)
+        h.addWidget(self.phone_btn)
+        h.addSpacing(18)
         self.update_btn = button("", "plain", cb=lambda: self.update_bar.check())
         h.addWidget(self.update_btn)
         self._name_update_btn()
@@ -71,6 +76,34 @@ class MainWindow(QMainWindow):
 
     def _name_update_btn(self):
         self.update_btn.setText(self.update_words().get("check", "Check for updates"))
+        d = self.progress.direction
+        s = content.strings(d) if d in content.DIRECTIONS else content.STRINGS["en"]
+        link = self.phone.url if self.phone and self.phone.running else ""
+        self.phone_btn.setText(f"{s['phone_link']}: {link}" if link else s["phone_link"])
+
+    # -- phone link ---------------------------------------------------------------------------
+    def start_phone_link(self):
+        from ..webserver import PhoneServer
+        from .share import images_for_web
+        try:
+            self.phone = PhoneServer(self.progress, images_for_web())
+            self.phone.start()
+        except Exception as e:  # noqa: BLE001 - the app still works without it
+            self.phone = None
+            self._phone_error = str(e)
+
+    def show_phone_link(self):
+        from .share import PhoneDialog
+        if not hasattr(self, "s"):
+            self.s = content.STRINGS["en"]
+        self.phone_dialog = PhoneDialog(self)
+        self.phone_dialog.show()
+        return self.phone_dialog
+
+    def closeEvent(self, e):
+        if self.phone:
+            self.phone.stop()
+        super().closeEvent(e)
 
     # -- direction ----------------------------------------------------------------------------
     @property

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import threading
 import uuid
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -25,10 +26,13 @@ class Progress:
             pass
 
     # -- saving -------------------------------------------------------------------------------
+    _save_lock = threading.Lock()       # the phone link saves from its own thread
+
     def save(self) -> None:
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(self.data, indent=1, ensure_ascii=False), encoding="utf-8")
-        tmp.replace(self.path)
+        with self._save_lock:
+            tmp = self.path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self.data, indent=1, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(self.path)
 
     # -- direction ----------------------------------------------------------------------------
     @property

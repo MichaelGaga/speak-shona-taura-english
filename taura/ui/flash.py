@@ -1,8 +1,6 @@
 """The Flashcards tab: add your own words, study the ones that are due, and quiz yourself on them."""
 from __future__ import annotations
 
-from datetime import datetime
-
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QCheckBox, QFrame, QHBoxLayout, QLineEdit, QMessageBox, QPushButton, QVBoxLayout, QWidget
@@ -12,18 +10,10 @@ from ..progress import Progress
 from . import art, theme
 from .widgets import ClickFrame, button, card, icon_tile, label, page
 
+nice_date = lessons.nice_date
+
 STATUS_COLOURS = {"new": (theme.BLUE_SOFT, theme.BLUE), "learning": ("#fdeee2", "#c25a12"),
                   "known": (theme.GREEN_SOFT, theme.GREEN)}
-
-
-def nice_date(iso: str | None, s: dict) -> str:
-    """Today, or the day with the month spelled out: 4-Jan-2027."""
-    if not iso:
-        return s["today_word"]
-    d = datetime.fromisoformat(iso)
-    if d.date() <= datetime.now().date():
-        return s["today_word"]
-    return f"{d.day}-{d.strftime('%b')}-{d.year}"
 
 
 class FlashPage(QWidget):

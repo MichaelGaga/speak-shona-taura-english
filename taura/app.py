@@ -315,6 +315,57 @@ def selftest(out: Path) -> int:
                 if d == "sn2en":
                     win.show_picker()
                     app.processEvents()
+            # phone link: the server answers, the phone page loads, and a card added on the phone shows on the PC
+            import json as _json
+            import urllib.request
+            assert win.phone and win.phone.running, f"phone link did not start: {win.phone and win.phone.error}"
+            base = f"http://127.0.0.1:{win.phone.port}"
+
+            def fetch(path, body=None):
+                req = urllib.request.Request(base + path, data=None if body is None else _json.dumps(body).encode(),
+                                             headers={"Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=10) as r:
+                    data = r.read()
+                    return data if not r.headers.get("Content-Type", "").startswith("application/json") else _json.loads(data)
+            assert b"app.js" in fetch("/") and b"function start" in fetch("/app.js"), "phone page did not load"
+            assert fetch("/img/bird.svg").startswith(b"<svg") and fetch("/img/flag-sn.png")[:4] == b"\x89PNG"
+            boot = fetch("/api/boot")
+            assert set(boot["directions"]) == {"sn2en", "en2sn"} and "speaker" in boot["icons"]
+            for d in ("sn2en", "en2sn"):
+                st = fetch(f"/api/state?d={d}")
+                assert st["next"]["title"] and len(st["skills"]) == 4
+                assert fetch(f"/api/skill?d={d}&skill=grammar")["rows"]
+                les = fetch(f"/api/lesson?d={d}&id=grammar2")
+                assert les["cards"][0]["kind"] == "rule"
+                assert fetch(f"/api/next?d={d}")["cards"] and fetch(f"/api/check?d={d}&skill=vocab")["cards"]
+                assert fetch(f"/api/words?d={d}")["words"]
+            before = len(win.progress.flash_cards())
+            fetch("/api/flash/add", {"d": "en2sn", "sn": "chipunu", "en": "spoon", "note": "", "bank": True})
+            assert len(win.progress.flash_cards()) == before + 1, "card added on the phone is not on the PC"
+            fl = fetch("/api/flash?d=en2sn")
+            assert any(c["word"] == "chipunu" for c in fl["cards"])
+            study = fetch("/api/flash/study?d=en2sn")
+            assert study["cards"], "nothing to study from the phone"
+            fetch("/api/flash/grade", {"d": "en2sn", "id": study["cards"][0]["id"], "grade": "got"})
+            before_done = win.progress.side("en2sn")["done"][:]
+            fetch("/api/finish", {"d": "en2sn", "item_id": "speaking1", "right": 4, "total": 4})
+            assert "speaking1" in win.progress.side("en2sn")["done"] or "speaking1" in before_done
+            assert win.progress.direction == "en2sn", "phone changed the PC's direction"
+            try:
+                fetch("/../taura/app.py")
+                raise AssertionError("phone link served a file outside the page folder")
+            except urllib.error.HTTPError:
+                pass
+            dlg = win.show_phone_link()
+            app.processEvents()
+            n += 1
+            dlg.grab().save(str(out / f"{n:02d}-phone-link.png"))
+            log.append(f"picture {n:02d}-phone-link.png")
+            dlg.accept()
+            n += 1
+            shot(win, f"{n:02d}-footer-phone-link")
+            log.append(f"phone link works at {win.phone.url}: page, pictures, every tab's data, a card added and graded"
+                       " from the phone shows on the PC, nothing outside the page folder")
             p2 = Progress()
             assert p2.side("sn2en")["done"] and p2.side("en2sn")["done"], "progress not kept per direction"
             log.append("progress kept separately for each direction")

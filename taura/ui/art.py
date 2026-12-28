@@ -23,6 +23,7 @@ ICONS = {
     "stop": "M7 7h10v10H7z",
     "bookmark": "M7 4h10v17l-5-4-5 4z",
     "cards": "M8 4h12v13H8z M4 8v12h12",
+    "phone": "M8 2h8a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z M11 18h2",
     "pencil": "M4 20h4L19 9l-4-4L4 16z M14 6l4 4",
     "check": "M5 12l5 5L20 7",
     "x": "M6 6l12 12 M18 6L6 18",

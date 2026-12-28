@@ -140,6 +140,17 @@ def flash_quiz_cards(direction: str, progress, rng: random.Random | None = None,
     return out
 
 
+def nice_date(iso: str | None, s: dict) -> str:
+    """Today, or the day with the month spelled out: 4-Jan-2027."""
+    from datetime import datetime
+    if not iso:
+        return s["today_word"]
+    d = datetime.fromisoformat(iso)
+    if d.date() <= datetime.now().date():
+        return s["today_word"]
+    return f"{d.day}-{d.strftime('%b')}-{d.year}"
+
+
 def same_answer(a: str, b: str) -> bool:
     """Typed answers: ignore case, extra spaces and end punctuation."""
     def norm(x):

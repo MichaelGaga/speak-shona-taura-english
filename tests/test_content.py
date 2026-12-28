@@ -117,3 +117,29 @@ def test_flashcards_schedule_and_word_bank(tmp_path):
     assert any(c["kind"] == "type" for c in quiz) and lessons.same_answer(" USAVI. ", "usavi")
     p2 = Progress(tmp_path / "p.json")
     assert len(p2.flash_cards()) == 2
+
+
+def test_phone_page_script_is_valid():
+    import shutil
+    import subprocess
+    from pathlib import Path
+    node = shutil.which("node")
+    if not node:
+        return
+    js = Path(__file__).resolve().parent.parent / "assets" / "web" / "app.js"
+    r = subprocess.run([node, "--check", str(js)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+
+
+def test_phone_api_shares_progress(tmp_path):
+    from taura.progress import Progress
+    from taura.webserver import Api
+    p = Progress(tmp_path / "p.json")
+    p.set_direction("sn2en")
+    api = Api(p)
+    st = api.state({"d": "en2sn"})
+    assert st["next"]["title"] and p.direction == "sn2en"
+    api.finish({"d": "en2sn", "item_id": "sounds1", "right": 3, "total": 4})
+    assert "sounds1" in p.side("en2sn")["done"] and "sounds1" not in p.side("sn2en")["done"]
+    api.flash_add({"sn": "sadza", "en": "porridge"})
+    assert api.flash({"d": "sn2en"})["cards"][0]["word"] == "porridge"
