@@ -41,12 +41,14 @@ class MainWindow(QMainWindow):
         self.shell = None
         self.update_bar = UpdateBar(self, words=self.update_words)
         self.phone = None
+        self.quitting = False
         self.start_phone_link()
         self.root = QStackedWidget()
         col.addWidget(self.update_bar)
         col.addWidget(self.root, 1)
         col.addWidget(self._footer())
         self.setCentralWidget(whole)
+        self.setup_tray()
         if self.progress.direction in content.DIRECTIONS:
             self.build(self.progress.direction)
         else:
@@ -100,9 +102,84 @@ class MainWindow(QMainWindow):
         self.phone_dialog.show()
         return self.phone_dialog
 
+    # -- close to tray: the X hides Taura so the phone link keeps working ------------------------
+    def tray_words(self) -> dict:
+        d = self.progress.direction
+        return content.strings(d) if d in content.DIRECTIONS else content.STRINGS["en"]
+
+    def setup_tray(self):
+        from PySide6.QtGui import QAction
+        from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
+        self.tray = None
+        if not QSystemTrayIcon.isSystemTrayAvailable():
+            return
+        s = self.tray_words()
+        tray = QSystemTrayIcon(_app_icon(), self)
+        tray.setToolTip("Taura")
+        menu = QMenu(self)
+        self.tray_open = QAction(s["tray_open"], menu, triggered=self.bring_back)
+        self.tray_phone = QAction(s["phone_link"], menu, triggered=lambda: (self.bring_back(), self.show_phone_link()))
+        self.tray_toggle = QAction(s["tray_close_to"], menu, checkable=True)
+        self.tray_toggle.setChecked(self.close_to_tray)
+        self.tray_toggle.toggled.connect(self.set_close_to_tray)
+        self.tray_quit = QAction(s["tray_quit"], menu, triggered=self.really_quit)
+        for a in (self.tray_open, self.tray_phone):
+            menu.addAction(a)
+        menu.addSeparator()
+        menu.addAction(self.tray_toggle)
+        menu.addSeparator()
+        menu.addAction(self.tray_quit)
+        tray.setContextMenu(menu)
+        tray.activated.connect(lambda why: self.bring_back() if why in (QSystemTrayIcon.Trigger,
+                                                                         QSystemTrayIcon.DoubleClick) else None)
+        tray.show()
+        self.tray = tray
+        self.tray_menu = menu
+        QApplication.instance().setQuitOnLastWindowClosed(False)
+
+    def name_tray(self):
+        if getattr(self, "tray", None):
+            s = self.tray_words()
+            self.tray_open.setText(s["tray_open"])
+            self.tray_phone.setText(s["phone_link"])
+            self.tray_toggle.setText(s["tray_close_to"])
+            self.tray_quit.setText(s["tray_quit"])
+
+    @property
+    def close_to_tray(self) -> bool:
+        return bool(self.progress.data.get("close_to_tray", True))
+
+    def set_close_to_tray(self, on: bool):
+        self.progress.data["close_to_tray"] = bool(on)
+        self.progress.save()
+
+    def bring_back(self):
+        self.showNormal()
+        self.raise_()
+        self.activateWindow()
+
+    def really_quit(self):
+        from PySide6.QtWidgets import QApplication
+        self.quitting = True
+        if self.close():
+            QApplication.instance().quit()
+        else:
+            self.quitting = False
+
     def closeEvent(self, e):
+        if not self.quitting and getattr(self, "tray", None) and self.close_to_tray:
+            e.ignore()
+            self.hide()
+            if not self.progress.data.get("tray_told"):
+                from PySide6.QtWidgets import QSystemTrayIcon
+                self.tray.showMessage("Taura", self.tray_words()["tray_note"], QSystemTrayIcon.Information, 6000)
+                self.progress.data["tray_told"] = True
+                self.progress.save()
+            return
         if self.phone:
             self.phone.stop()
+        if getattr(self, "tray", None):
+            self.tray.hide()
         super().closeEvent(e)
 
     # -- direction ----------------------------------------------------------------------------
@@ -128,6 +205,7 @@ class MainWindow(QMainWindow):
         self.direction = d
         self.s = content.strings(d)
         self._name_update_btn()
+        self.name_tray()
         while self.root.count():
             w = self.root.widget(0)
             self.root.removeWidget(w)

@@ -647,7 +647,9 @@ STRINGS["en"].update({
     "phone_link": "Phone link", "phone_title": "Open Taura on your phone",
     "phone_sub": "Scan the code with your phone's camera, or type the link. Your phone needs to be on the same Wi-Fi as this PC.",
     "phone_note": "Taura needs to stay open on this PC. Your progress is kept here, so the phone and the PC share it.",
-    "copy_link": "Copy link", "copied": "Copied", "phone_off": "The phone link couldn't start on this PC ({e}).",
+    "copy_link": "Copy link", "copied": "Copied",
+    "tray_open": "Open Taura", "tray_close_to": "Close to tray", "tray_quit": "Quit Taura",
+    "tray_note": "Taura is still running here, so the phone link keeps working. Right-click this icon to quit.", "phone_off": "The phone link couldn't start on this PC ({e}).",
 })
 STRINGS["sn"].update({
     "rule_kicker": "Mutemo", "use_when": "Shandisa kana", "same_pattern": "Zvakafanana", "rule_chip": "Mutemo",
@@ -674,7 +676,9 @@ STRINGS["sn"].update({
     "phone_link": "Link yefoni", "phone_title": "Vhura Taura parunhare rwako",
     "phone_sub": "Tarisa kodhi iyi nekamera yerunhare, kana nyora link. Runhare runofanira kunge rwuri paWi-Fi imwe chete nekombiyuta iyi.",
     "phone_note": "Taura inofanira kugara yakavhurwa pakombiyuta iyi. Zvawadzidza zvinochengetwa pano, saka runhare nekombiyuta zvinogovana.",
-    "copy_link": "Kopa link", "copied": "Yakopwa", "phone_off": "Link yefoni haina kutanga pakombiyuta iyi ({e}).",
+    "copy_link": "Kopa link", "copied": "Yakopwa",
+    "tray_open": "Vhura Taura", "tray_close_to": "Ivhare iende patray", "tray_quit": "Buda muTaura",
+    "tray_note": "Taura ichiri kushanda pano, saka link yefoni ichiri kushanda. Dzvanya kurudyi pachiratidzo ichi kuti ubude.", "phone_off": "Link yefoni haina kutanga pakombiyuta iyi ({e}).",
 })
 GUIDE["en"].insert(2, ("tab_flash", "Flashcards", "Add your own words, then study and quiz yourself on them."))
 GUIDE["sn"].insert(2, ("tab_flash", "Makadhi", "Wedzera mazwi ako, wozodzidza nekubvunzwa pamusoro pawo."))

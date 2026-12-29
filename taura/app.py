@@ -366,6 +366,21 @@ def selftest(out: Path) -> int:
             shot(win, f"{n:02d}-footer-phone-link")
             log.append(f"phone link works at {win.phone.url}: page, pictures, every tab's data, a card added and graded"
                        " from the phone shows on the PC, nothing outside the page folder")
+            # close to tray: the X hides Taura and the phone link keeps going; Quit really closes
+            if win.tray:
+                win.close()
+                app.processEvents()
+                assert not win.isVisible() and win.phone.running, "close did not go to the tray"
+                assert fetch("/api/boot")["version"], "phone link stopped when Taura went to the tray"
+                win.bring_back()
+                app.processEvents()
+                assert win.isVisible(), "Open Taura did not bring the window back"
+                win.set_close_to_tray(False)
+                assert not win.close_to_tray
+                win.set_close_to_tray(True)
+                log.append("close to tray: the X hides Taura, the phone link keeps answering, Open Taura brings it back")
+            else:
+                log.append("close to tray: no system tray on this machine (skipped)")
             p2 = Progress()
             assert p2.side("sn2en")["done"] and p2.side("en2sn")["done"], "progress not kept per direction"
             log.append("progress kept separately for each direction")

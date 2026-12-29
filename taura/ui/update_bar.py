@@ -131,7 +131,9 @@ class UpdateBar(QFrame):
         QTimer.singleShot(700, lambda: self._finish(script))
 
     def _finish(self, script) -> None:
+        self.window_.quitting = True             # really close, not just hide to the tray
         if not self.window_.close():             # the app has something to save first
+            self.window_.quitting = False
             self.say(self._say("ready"), "now", "later")
             return
         try:
